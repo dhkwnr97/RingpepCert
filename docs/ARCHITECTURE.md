@@ -1,6 +1,6 @@
 # RingpepCert 구조와 모듈 계약
 
-2026-12-07 작성, 2026-12-09에 코드와 대조해 고쳤다. 코어 하나를 CLI와 MCP 서버가 함께 부른다. 이 문서는 모듈의 책임, 공개 함수의 서명, 의존 방향을 정한다. 공용 타입의 정본은 `src/ringpepcert/contracts.py`(밖으로 나가는 계약)와 `src/ringpepcert/types.py`(내부 자료 운반체)다. 이 문서와 두 파일이 다르면 두 파일이 우선한다.
+2026-12-07 작성, 2026-12-09에 코드와 대조해 고쳤다. 2026-12-12에 내장 번들 두 개(0.2.0.dev0)를 반영했다. 코어 하나를 CLI와 MCP 서버가 함께 부른다. 이 문서는 모듈의 책임, 공개 함수의 서명, 의존 방향을 정한다. 공용 타입의 정본은 `src/ringpepcert/contracts.py`(밖으로 나가는 계약)와 `src/ringpepcert/types.py`(내부 자료 운반체)다. 이 문서와 두 파일이 다르면 두 파일이 우선한다.
 
 ## 1. 의존 방향
 
@@ -152,6 +152,15 @@ def load_settings(*, restrict_paths: bool, allow_dirs: Sequence[str] = (), state
 
 **스키마가 거부하는 번들.** 번들 모델은 모르는 키와 유한하지 않은 수(`NaN`, `Infinity`)를 거부한다. `Bundle`은 그 밖에 §2의 고정값과 다른 `n_poses`·`candidate_radius_A`·`c_star_A`, `FEATURE_COLUMNS`에 없는 특징 이름, 두 번 적힌 특징, scorer와 `features`가 맞지 않는 경우를 거부한다. UTF-8이 아닌 파일과 너무 깊게 중첩된 JSON도 `bundle_invalid`다. 한 파일을 읽다 생긴 실패는 종류와 무관하게 그 파일의 거부로만 기록하므로, 잘못된 파일 하나가 다른 번들을 가리지 않는다.
 
+**내장 번들.** 패키지 폴더 `src/ringpepcert/data/bundles/`에는 0.2.0.dev0부터 번들 두 개와 둘을 모두 적은 `SHA256SUMS`가 있다. 각 번들의 범위와 수치는 [모델 카드](model-cards/README.md)에 있다.
+
+| 번들 | `bundle_kind` | `label_basis` | `engines` / `conditions` | 내용 |
+|---|---|---|---|---|
+| `b2-dev-protenix-v2-v1` | `baseline_b2_dev` | `provisional` | `protenix-v2` / `holo_receptor_template_given` | `k_label_frac`의 isotonic 보정. DEV 142개 사례로 맞췄고 TEST로 평가하지 않았다. `scripts/research/build_b2_registered.py`가 만든 파일을 바이트 그대로 옮겼다. [모델 카드](model-cards/b2-dev-protenix-v2-v1.md) |
+| `synthetic-fixture-v1` | `synthetic_fixture` | `not_applicable` | `synthetic-fixture` / `*` | 손으로 적은 예시 숫자. 합성 예제 입력에만 맞는다. `scripts/make_synthetic_bundle.py`가 쓴다 |
+
+엔진 이름이 겹치지 않으므로 기본 선택은 엔진과 조건으로 갈린다. Protenix 폴더는 조건이 `unknown`이므로 B2 번들이 호환되지 않고, 그래서 코어가 조건을 묻는다(3.8절의 `declare_condition`). 시험 `tests/unit/test_builtin_bundles.py`가 두 파일의 SHA-256, `SHA256SUMS`의 형식, 기본 선택, B2 매듭과 모델 카드의 수치가 맞는지를 본다.
+
 ### 3.5 `report/`
 
 | 파일 | 함수 | 설명 |
@@ -220,7 +229,7 @@ def get_report(run_id: str, *, settings: Settings, top_n: int = 5, withheld_n: i
 
 MCP 도구는 `validate_case(path, peptide_chains?, receptor_chains?, case_choice?, condition?)`, `analyze_case(case_handle, bundle_id?, request_id?, output_dir?)`, `get_report(run_id, top_n?)` 세 개다. 반환형은 `contracts.py`의 Pydantic 모델이다. `get_report` 도구는 `withheld_n`을 받지 않아 코어의 기본값 10을 쓰고, 실패하면 오류의 코드·문장·`hint`를 담은 `ToolError`를 낸다. 도구 인자로 들어온 경로는 항상 허용 폴더로 제한한다.
 
-`Question.id`는 `choose_case`, `declare_roles`, `declare_condition` 셋이다. `declare_condition`은 호환 번들이 없고, 조건을 `case.json`도 `condition` 인자도 말하지 않았고, 그 엔진을 다루는 설치된 번들 중 적어도 하나가 자기가 적은 조건 아래에서는 이 사례를 채점할 수 있을 때만 묻는다. 선택지는 그런 조건들과 `unknown`이다. 이때 결과는 `needs_input`이고 `case_handle`을 내지 않으며, 답은 `validate_case`의 `condition` 인자로 준다. `condition="unknown"`도 답이며 근거 전용 실행으로 이어진다. 내장 번들은 조건이 `"*"`이므로, 내장 번들만 있을 때는 이 질문이 나오지 않는다.
+`Question.id`는 `choose_case`, `declare_roles`, `declare_condition` 셋이다. `declare_condition`은 호환 번들이 없고, 조건을 `case.json`도 `condition` 인자도 말하지 않았고, 그 엔진을 다루는 설치된 번들 중 적어도 하나가 자기가 적은 조건 아래에서는 이 사례를 채점할 수 있을 때만 묻는다. 선택지는 그런 조건들과 `unknown`이다. 이때 결과는 `needs_input`이고 `case_handle`을 내지 않으며, 답은 `validate_case`의 `condition` 인자로 준다. `condition="unknown"`도 답이며 근거 전용 실행으로 이어진다. 질문 문장은 선택지마다 뜻을 붙인다. 뜻은 `core.CONDITION_MEANINGS`에 있고, 거기 없는 조건 이름은 이름만 보인다. 내장 B2 번들이 `protenix-v2`를 `holo_receptor_template_given`으로 제한하므로, 0.2.0.dev0부터는 내장 번들만 있어도 Protenix 폴더마다 이 질문이 나온다(0.1.0에서는 내장 번들의 조건이 모두 `"*"`라서 나오지 않았다). 서버의 `INSTRUCTIONS`, `validate_case`의 `condition` 인자 설명, 스킬 문서가 "사용자에게 묻고, 사용자가 그렇다고 할 때만 `holo_receptor_template_given`을 넘긴다"는 같은 규칙을 적는다.
 
 상태가 `unsupported`인데 `case_handle`이 있는 경우의 규칙은 하나다. 사용자에게 이 입력에는 확률이 없다고 알리고(이유는 `warnings`에 있다), `analyze_case`와 `get_report`로 이어 가서 결과를 근거 전용으로 제시한다. 같은 규칙을 `core.UNSUPPORTED_NEXT_STEP`(`next_step`), 서버의 `INSTRUCTIONS`, `validate_case` 도구 설명, 스킬 문서가 함께 적는다.
 
@@ -246,14 +255,23 @@ MCP 도구는 `validate_case(path, peptide_chains?, receptor_chains?, case_choic
 |---|---|---|
 | `splits.py` | `read_dev_table`, `filter_dev`, `dev_cases`, `frozen_split_digest(freeze_files)`, `check_split_file(path, freeze_files) -> SplitFileCheck`, `group_key` | split 파일을 읽고 DEV가 아닌 행을 만나면 `SplitViolation`으로 멈춘다. split 파일의 SHA-256을 `configs/FREEZE_v*.sha256`에 적힌 값과 비교한다 |
 | `metrics.py` | `hierarchy`, `hierarchical_weights`, `hierarchical_brier`, `group_bootstrap`, `paired_group_bootstrap`, `reliability_table`, `distinct_ids` | 그룹 → 사례 → 잔기쌍 계층 가중 Brier와 그룹 bootstrap. 식별자 열에 종류가 섞여 있거나 같은 id가 두 표기로 있으면 `ValueError`로 멈춘다 |
-| `calibration.py` | `group_folds`, `fit_isotonic`, `oof_isotonic` | 그룹 단위 fold 배정과 fold 밖 isotonic 보정. fold 배정은 id의 글자 순서로 정해진다 |
-| `bundle_builder.py` | `build_b2_bundle(pairs, *, ..., split_table, split_check=None)`, `check_unique_pairs`, `require_two_classes`, `table_c_star_source` | 쌍 단위 표에서 B2 기준선 번들(JSON)을 만든다 |
+| `calibration.py` | `gate_group_kfold`, `group_folds`, `fit_isotonic`, `oof_isotonic` | 그룹 단위 fold 배정과 fold 밖 isotonic 보정. `gate_group_kfold(groups, n_splits=5)`는 게이트 실행(`scripts/gates/g3_headroom.py`)이 쓴 scikit-learn `GroupKFold`(섞지 않음, seed 없음)의 배정을 그대로 재현한다. 그룹 id를 정수로 바꾼 뒤 배정하므로, 글자로 읽은 id(`"10"`과 `"2"`)도 게이트와 같은 fold를 받고, 정수가 아닌 id는 `ValueError`로 거부한다. `group_folds(groups, n_splits, seed)`는 id를 글자 순서로 정렬해 seed로 섞은 뒤 돌아가며 나눈다. `oof_isotonic`은 `fold_of_group`으로 받은 배정을 쓰고, 받지 않으면 `group_folds`를 쓴다 |
+| `bundle_builder.py` | `build_b2_bundle(pairs, *, ..., weighting="none", split_table, split_check=None)`, `check_unique_pairs`, `require_two_classes`, `table_c_star_source`, `write_bundle` | 쌍 단위 표에서 B2 기준선 번들(JSON)을 만든다. `weighting`(`WEIGHTINGS`)은 `none`(기본. 표본 가중치 없이 적합하며, 게이트가 등록된 B2를 적합한 방식이다), `uniform`(모든 행 가중치 1. scikit-learn에서 `none`과 같은 적합), `hierarchical`(행 가중치 `1/(S·m_g·n_i)`. P3 모델 보정기용 설정이고 B2용이 아니다) 중 하나다 |
 
-`build_b2_bundle`이 지키는 규칙은 다음과 같다. `split_table`은 필수이고 표의 모든 사례가 DEV인지 항상 검사한다. 표에는 `case_pdb`, `case_chain`, `peptide_residue_id`, `receptor_residue_id`, `k_label`, `y` 열이 있어야 하고, 같은 쌍이 두 행에 있으면 멈춘다. 라벨이 한 클래스뿐이면 멈춘다. `c_star_A`는 `names.C_STAR_A`와 같아야 하고, 표에 `c_star_A` 열이 있으면 그 값과도 대조한다. 번들의 `training`에는 split 파일의 이름과 SHA-256, 동결 여부(`split_frozen`), 문턱의 출처(`c_star_A_source`), fold 밖 진단(`dev_oof_single_class_folds`, `dev_oof_rows_out_of_range`), 단위 수가 적힌다.
+`build_b2_bundle`이 지키는 규칙은 다음과 같다. `split_table`은 필수이고 표의 모든 사례가 DEV인지 항상 검사한다. 표에는 `case_pdb`, `case_chain`, `peptide_residue_id`, `receptor_residue_id`, `k_label`, `y` 열이 있어야 하고, 같은 쌍이 두 행에 있으면 멈춘다. 라벨이 한 클래스뿐이면 멈춘다. `c_star_A`는 `names.C_STAR_A`와 같아야 하고, 표에 `c_star_A` 열이 있으면 그 값과도 대조한다. 번들의 `training`에는 split 파일의 이름과 SHA-256, 동결 여부(`split_frozen`), 문턱의 출처(`c_star_A_source`), 가중 방식(`weighting`), 단위 수가 적히고, 스크립트가 fold 밖 진단(`dev_oof_single_class_folds`, `dev_oof_rows_out_of_range`)을 더한다. 호출자가 넘긴 `training` 항목이 이 키들과 겹치면 멈춘다.
 
-fold 밖 Brier는 "이 절차로 적합한 보정기"의 성능을 추정한다. 번들에 싣는 보정기는 DEV 전체로 다시 적합한 것이다. 한 fold에 한 클래스만 있으면 그 fold의 기여가 정해지지 않으므로 빌더는 멈춘다.
+fold 밖 Brier는 "이 절차로 적합한 보정기"의 성능을 추정한다. 번들에 싣는 보정기는 DEV 전체로 다시 적합한 것이다. 한 fold에 한 클래스만 있으면 그 fold의 기여가 정해지지 않으므로 빌더는 멈춘다. 보정기와 fold 밖 Brier는 표의 행, 곧 실험 구조에서 두 잔기가 관측되고 라벨을 정할 수 있는 후보 쌍에 대한 것이다. 그래서 `p_contact`는 "쌍이 실험 구조에서 관측 가능하고 라벨을 정할 수 있다는 조건 아래의 접촉 확률"이다. 도구는 `k_label`을 모든 후보에 같은 방식으로 세므로 사상 자체는 그대로 맞지만, 실험 구조에서 관측되지 않거나 라벨이 정해지지 않았을 쌍에 붙는 값은 이 자료로 확인할 수 없는 외삽이다. 그런 쌍의 수는 번들 `training`의 `population_*` 항목에 적는다.
 
-명령줄 진입점은 `scripts/research/build_b2_bundle.py`다. 인자는 `--pairs`, `--split`, `--out`, `--bundle-id`, `--label-basis`, `--c-star-A`, `--created`, `--bundle-kind`, `--engine`, `--condition`(기본 `holo_receptor_template_given`), `--label-basis-detail`, `--exclude-case`, `--weighting`, `--n-splits`, `--n-boot`, `--seed`, `--drop-undetermined`, `--allow-unfrozen-split`, `--overwrite`다. 어느 것이 필수인지는 `--help`가 말한다. split 파일이 동결된 것과 다르면 `--allow-unfrozen-split` 없이는 종료 코드 2로 끝난다.
+명령줄 진입점은 네 개다. 모두 종료 코드 0(성공), 2(입력 문제. 아무것도 쓰지 않는다)를 쓴다.
+
+| 스크립트 | 인자 | 하는 일 |
+|---|---|---|
+| `scripts/research/make_dev_pairs.py` | `--shards`, `--split`, `--out`, `--allow-unfrozen-split`, `--overwrite` | 게이트의 사례별 쌍 파일(`<PDB>_<CHAIN>.csv`)에서 DEV 쌍 단위 표 `pairs_DEV.csv`와 `MANIFEST.json`을 만든다(R-04). 파일 이름은 split 파일의 DEV 사례로 만들며 TEST 파일은 열지 않고 개수만 센다. 행의 사례·split·그룹이 파일 이름이나 split 파일과 다르거나 값이 게이트 정의에 어긋나면 멈춘다. `k_label`은 `5 × b2_k45`(정수 0~5)다. 잔기 열은 게이트 대응 목록의 위치이지 도구의 잔기 id가 아니다. `MANIFEST.json`에는 스크립트·split 파일·열어 본 파일·결과 표의 SHA-256과 개수가 적힌다 |
+| `scripts/research/build_b2_bundle.py` | `--pairs`, `--split`, `--out`, `--bundle-id`, `--label-basis`, `--c-star-A`, `--created`, `--bundle-kind`, `--engine`, `--condition`(기본 `holo_receptor_template_given`), `--label-basis-detail`, `--exclude-case`, `--folds`, `--weighting`, `--gate-report`, `--notice-template`, `--n-splits`, `--n-boot`, `--seed`, `--drop-undetermined`, `--allow-unfrozen-split`, `--overwrite` | 쌍 단위 표에서 B2 번들을 만들고 보고를 표준 출력에 JSON으로 낸다. 어느 인자가 필수인지는 `--help`가 말한다. split 파일이 동결된 것과 다르면 `--allow-unfrozen-split` 없이는 멈춘다. 아래 네 인자의 뜻은 표 다음에 적는다. 다른 스크립트는 `execute(argv, extra_training=...)`로 부르며, 이때 넘긴 항목이 `training`에 더해진다 |
+| `scripts/research/population_audit.py` | `--pairs`, `--split`, `--out`, `--pretzel`, `--rcsb`, `--overwrite` | DEV 사례마다 도구의 후보 쌍(도구 자신의 `load_case`·`build_mapped_case`·`featurize`)과 보정기의 적합 행(`pairs_DEV.csv`)이 어떻게 겹치는지 센다. 도구 후보를 적합 행에 있음, 수용체 잔기 미관측, 펩타이드 잔기 미관측, 라벨 미결정으로 나누고, 적합 행 중 부착 성분(링커·캡) 행을 센다. 겹치는 행의 `k_label`이 하나라도 다르거나 짝이 맞지 않으면 아무것도 쓰지 않고 멈춘다. 게이트 대응 함수(`scripts/gates/correspond.py`)는 고치지 않고 import만 하며 바이트코드를 쓰지 않는다. 참조 구조의 PDB가 TEST 사례에도 쓰이면 그 파일을 열기 전에 멈춘다 |
+| `scripts/research/build_b2_registered.py` | `--pairs`, `--split`, `--gate-report`, `--population-audit`, `--out`, `--created`, `--bundle-id`, `--overwrite` | 내장할 B2 번들을 등록된 절차로 만든다. `build_b2_bundle.py`의 인자를 고정하고(`--folds gate-groupkfold --weighting none --n-splits 5`, 등록된 bootstrap 수와 seed, 게이트 보고의 비교 집합에서 빠진 사례, 엔진 `protenix-v2`, 조건 `holo_receptor_template_given`, `label_basis` `provisional`), A5의 두 분모와 kappa를 게이트 보고의 `G5`에서 읽어 `label_basis_detail`에 넣는다. `--population-audit`의 표가 같은 `pairs_DEV.csv`(SHA-256)와 같은 비교 집합으로 계산된 것인지 확인한 뒤 `population_*`와 `p_contact_meaning`을 `training`에 넣는다. 만든 시점의 빌드 코드 SHA-256, Python·numpy·scikit-learn·pandas·ringpepcert 버전, 받은 명령줄을 `training`과 `<out>/build_report.json`에 함께 적는다. `build_report.json`이 이미 있으면 `--overwrite` 없이는 아무것도 만들지 않고 멈춘다 |
+
+`build_b2_bundle.py`의 네 인자는 다음과 같다. `--folds`는 fold 밖 배정 방식이다. 기본값 `gate-groupkfold`는 `calibration.gate_group_kfold`이고, `seeded`는 `calibration.group_folds`(`--seed` 사용)다. `--weighting`의 기본값은 `none`이다. `--gate-report`는 게이트 보고(`gate_report.json`)에서 `G3.baselines.B2`와 `G3_pi_prerecorded`만 읽어 `training`에 따로 적는다. 등록된 절차(`gate-groupkfold`, `none`, fold 5개)일 때는 fold 밖 계층 Brier와 pooled Brier가 소수 여섯째 자리까지, 쌍·사례·그룹 수가 정확히 게이트와 같아야 하고, 다르면 아무것도 쓰지 않고 멈춘다. 다른 절차에서는 값을 적기만 하고 비교하지 않는다. `--notice-template`은 번들 안내문의 틀이며 `str.format`의 필드(`oof_brier`, `ci_low`, `ci_high`, `n_boot`, `engines`, `conditions`, `c_star_A`, `detail[...]` 등. 목록은 스크립트 docstring)로 채운다. 모르는 필드가 있으면 멈추고, 주지 않으면 빌더의 기본 안내문을 쓴다.
 
 ## 6. 배포 묶음 (`scripts/build_dist.py`, `packaging/`)
 
@@ -267,4 +285,4 @@ fold 밖 Brier는 "이 절차로 적합한 보정기"의 성능을 추정한다.
 | `codex` | `ringpepcert-<버전>-codex.zip` | `codex-config.toml`, 스킬, 서버 폴더 |
 | `example` | `ringpepcert-<버전>-example-cyc8_demo.zip` | 합성 예제 입력 |
 
-서버 폴더의 `uv.lock`은 `packaging/server-uv.lock`에서 온다. `pyproject.toml`의 버전, 의존성, `requires-python`을 바꾸면 `python scripts/build_dist.py --update-lock`(uv와 네트워크 필요)으로 잠금 파일을 다시 만들어야 하고, 그러지 않으면 빌드가 종료 코드 2로 멈춘다. 내장 번들이 모두 `synthetic_fixture`인 동안에는 빌드가 manifest, 플러그인, 스킬의 설명 끝에 "이 버전은 합성 예제 번들만 싣는다"는 문장을 붙인다. PEP 440의 개발 버전은 semver로 `0.1.0.dev0` → `0.1.0-0.dev.0`처럼 옮긴다. 설치 방법과 실기기 확인 상태는 [설치 안내](INSTALL.md)에 있다.
+서버 폴더의 `uv.lock`은 `packaging/server-uv.lock`에서 온다. `pyproject.toml`의 버전, 의존성, `requires-python`을 바꾸면 `python scripts/build_dist.py --update-lock`(uv와 네트워크 필요)으로 잠금 파일을 다시 만들어야 하고, 그러지 않으면 빌드가 종료 코드 2로 멈춘다. 빌드는 내장 번들 종류의 집합에 따라 manifest, 플러그인, 스킬의 설명 끝에 문장 하나를 붙이고, README 세 개(플러그인, Codex, 예제)에 같은 내용의 한국어 안내를 넣는다(`BUNDLE_STATE_TEXTS`). 종류가 `synthetic_fixture`뿐이면 "합성 예제 번들만 싣는다"는 문장이고, `synthetic_fixture`와 `baseline_b2_dev`이면 "실제 예측의 확률은 B2 기준선 번들에서만 나오며 그 범위는 Protenix-v2와 실험 수용체 주형 조건, DEV로만 보정, TEST 미평가, 잠정 라벨"이라는 문장이다. 그 밖의 집합에는 문장이 없으므로 빌드가 종료 코드 2로 멈춘다. 새 종류의 번들이 옛 설명을 단 채 배포되지 않게 하려는 것이다. CLI 도움말, 서버 `INSTRUCTIONS`, `pyproject.toml`의 설명은 같은 문장 하나(`cli.BUILT_IN_BUNDLES_NOTE`, `mcp_server.BUILT_IN_BUNDLES_NOTE`)를 쓰고, 시험이 그 문장을 내장 번들 종류에 묶는다. PEP 440의 개발 버전은 semver로 `0.1.0.dev0` → `0.1.0-0.dev.0`처럼 옮긴다. 설치 방법과 실기기 확인 상태는 [설치 안내](INSTALL.md)에 있다.

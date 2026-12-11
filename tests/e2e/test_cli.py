@@ -41,6 +41,8 @@ from ringpepcert.settings import Settings, builtin_bundle_dir
 pytestmark = pytest.mark.e2e
 
 SYNTHETIC_BUNDLE = "synthetic-fixture-v1"
+B2_BUNDLE = "b2-dev-protenix-v2-v1"
+HOLO = "holo_receptor_template_given"
 # ``None`` removes a variable for the call, so the developer's shell cannot steer a test
 # (the dev wrapper exports RINGPEPCERT_OUTPUT_DIR).
 CLEAN_ENV: dict[str, str | None] = dict.fromkeys(
@@ -176,7 +178,8 @@ def test_bundles_lists_the_synthetic_bundle(state_dir: Path) -> None:
 
 
 def test_evidence_only_run_on_protenix_layout(protenix_copy: Path, state_dir: Path) -> None:
-    done = run_cli(state_dir, "analyze", str(protenix_copy))
+    """``--condition unknown`` answers the condition question that the built-in B2 bundle raises."""
+    done = run_cli(state_dir, "analyze", str(protenix_copy), "--condition", "unknown")
     assert done.exit_code == 0, done.stderr
     status = RunStatus.model_validate(one_json(done))
     assert status.status == "partial"
@@ -307,11 +310,15 @@ def test_regression_bundles_lists_refused_files(tmp_path: Path, state_dir: Path)
     done = run_cli(state_dir, "--bundle-dir", str(extra), "bundles")
     assert done.exit_code == 0, done.stderr
     document = one_json(done)
-    assert {row["bundle_id"] for row in document["bundles"]} == {SYNTHETIC_BUNDLE, "extra-one"}
+    assert {row["bundle_id"] for row in document["bundles"]} == {
+        B2_BUNDLE,
+        SYNTHETIC_BUNDLE,
+        "extra-one",
+    }
     assert [row["file"] for row in document["rejected"]] == [str(broken)]
     assert document["rejected"][0]["code"] == "bundle_invalid"
     assert document["rejected"][0]["message"] and document["rejected"][0]["hint"]
-    assert "2 model bundle(s) installed" in done.stderr
+    assert "3 model bundle(s) installed" in done.stderr
     assert "1 model bundle file(s) refused" in done.stderr and broken.name in done.stderr
 
 
@@ -334,34 +341,40 @@ def test_regression_refused_bundle_asked_for_by_id_is_bundle_invalid(
 
 
 def test_condition_question_and_answer_on_the_command_line(
-    protenix_copy: Path, tmp_path: Path, state_dir: Path
+    protenix_copy: Path, state_dir: Path
 ) -> None:
     """``--condition`` is the command-line form of the ``condition`` argument.
 
-    With a bundle for engine protenix-v2 restricted to one condition, ``analyze`` on the
-    folder stops with the ``declare_condition`` question (exit 2, no run folder) and tells
-    how to answer. ``--condition <option>`` gives a scored run; ``--condition unknown``
+    With the built-in bundles only, ``analyze`` on the Protenix layout folder stops with the
+    ``declare_condition`` question (exit 2, no run folder), because the B2 baseline bundle
+    covers protenix-v2 under one condition and the files do not record the condition. The
+    question says what the option means and how to answer. ``--condition <option>`` gives a
+    run scored by the B2 bundle, whose notice reaches the person; ``--condition unknown``
     gives the evidence-only run.
     """
-    holo = "holo_receptor_template_given"
-    extra = tmp_path / "bundles"
-    make_bundle(extra, "px-holo-v1", engines=["protenix-v2"], conditions=[holo])
-    base = ("--bundle-dir", str(extra), "analyze", str(protenix_copy))
+    base = ("analyze", str(protenix_copy))
 
     asked = run_cli(state_dir, *base)
     assert asked.exit_code == 2
     validation = ValidationResult.model_validate(one_json(asked))
     assert (validation.status, validation.case_handle) == ("needs_input", None)
     assert [q.id for q in validation.questions] == ["declare_condition"]
+    assert validation.questions[0].options == [HOLO, "unknown"]
     assert "question [declare_condition]" in asked.stderr
-    assert "--condition" in asked.stderr and holo in asked.stderr
+    assert "--condition" in asked.stderr and HOLO in asked.stderr
+    assert "as a template" in asked.stderr  # the option is explained in plain words
     assert not list(protenix_copy.rglob(DEFAULT_OUTPUT_DIRNAME))
 
-    scored = run_cli(state_dir, *base, "--condition", holo)
+    scored = run_cli(state_dir, *base, "--condition", HOLO)
     assert scored.exit_code == 0, scored.stderr
     status = RunStatus.model_validate(one_json(scored))
-    assert (status.status, status.bundle_id) == ("completed", "px-holo-v1")
+    assert (status.status, status.bundle_id) == ("completed", B2_BUNDLE)
+    assert (status.bundle_kind, status.label_basis) == ("baseline_b2_dev", "provisional")
     assert "declared by the caller" in scored.stderr
+    assert f"model bundle: {B2_BUNDLE} (kind baseline_b2_dev, label basis provisional)" in (
+        scored.stderr
+    )
+    assert "NOT evaluated on TEST" in scored.stderr  # the bundle notice, among the notes
 
     evidence = run_cli(state_dir, *base, "--condition", "unknown")
     assert evidence.exit_code == 0, evidence.stderr
@@ -393,22 +406,27 @@ def test_regression_relative_paths_work_with_allow_dir(
     assert [e["code"] for e in one_json(outside)["errors"]] == ["path_not_allowed"]
 
 
-def test_help_states_the_synthetic_only_state_while_no_fitted_bundle_ships(
-    settings: Settings, repo_root: Path
-) -> None:
+def test_help_states_what_the_built_in_bundles_give(settings: Settings, repo_root: Path) -> None:
     """rules-4: the help text read before any run says what this version can give.
 
     Tied to the built-in bundles (the ``settings`` fixture has only those): the sentence
-    is there while they are all synthetic examples, and has to go with the first fitted one.
+    names the synthetic example and the B2 baseline with its scope and status, and has to
+    change when the built-in bundle kinds change.
     """
     kinds = {bundle.bundle_kind for bundle, _digest, _path in list_bundles(settings)}
+    assert kinds == {"synthetic_fixture", "baseline_b2_dev"}  # the state the sentence describes
     done = CliRunner().invoke(app, ["--help"], env=CLEAN_ENV)
     assert done.exit_code == 0
     text = " ".join(done.stdout.split())
-    assert (cli.SYNTHETIC_ONLY_NOTE in text) == (kinds == {"synthetic_fixture"})
-    assert "synthetic example bundle only" in cli.SYNTHETIC_ONLY_NOTE
+    note = cli.BUILT_IN_BUNDLES_NOTE
+    assert note in text
+    for phrase in ("synthetic example", "B2 baseline", "Protenix-v2", "template", "DEV"):
+        assert phrase in note, phrase
+    assert "not evaluated on TEST" in note and "provisional" in note
+    assert "synthetic example bundle only" not in text  # the 0.1.0 sentence is gone
     # One sentence in three places: the help, the server instructions, the package description.
     with (repo_root / "pyproject.toml").open("rb") as fh:
         description = tomllib.load(fh)["project"]["description"]
-    assert (cli.SYNTHETIC_ONLY_NOTE in description) == (kinds == {"synthetic_fixture"})
-    assert "--condition" in " ".join(CliRunner().invoke(app, ["validate", "--help"]).stdout.split())
+    assert note in description
+    condition_help = " ".join(CliRunner().invoke(app, ["validate", "--help"]).stdout.split())
+    assert "--condition" in condition_help and HOLO in condition_help

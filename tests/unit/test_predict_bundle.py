@@ -823,6 +823,7 @@ def test_list_bundles_survives_undecodable_sums_and_deep_json(tmp_path: Path) ->
     assert len(settings.bundle_dirs) == 3  # the packaged folder comes first
 
     assert [b.bundle_id for b, _digest, _path in list_bundles(settings)] == [
+        "b2-dev-protenix-v2-v1",  # the two built-in bundles, by file name
         "synthetic-fixture-v1",
         "unit-neighbour",
     ]

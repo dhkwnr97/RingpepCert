@@ -7,6 +7,20 @@ Example (every option shown is required; nothing is written inside ``src/`` by d
         --out results/<run>/bundles --bundle-id b2-dev-protenix-v2-c45 \\
         --label-basis <decided by the project owner> --c-star-A 4.5 --created 2026-12-08
 
+The registered build of the shipped B2 bundle, with every option and the A5 label-basis
+record, is ``scripts/research/build_b2_registered.py``.
+
+Why the registered gate procedure is the default. The B2 bundle is the baseline that the
+model (P3) and the single TEST evaluation (P4) are compared against, and the
+preregistration fixed that comparison against the B2 the gate run of 2026-12-06 measured
+(``scripts/gates/g3_headroom.py``: hierarchical Brier 0.068094 on 142 DEV cases). That
+number came from isotonic calibration fitted *without* sample weights in the folds of
+scikit-learn ``GroupKFold(5)`` (no shuffle, no seed). The defaults ``--folds
+gate-groupkfold`` and ``--weighting none`` therefore reproduce it; ``--gate-report``
+checks that they do. The earlier defaults of this script (seeded round-robin folds,
+hierarchical weights) remain available as ``--folds seeded`` and ``--weighting
+hierarchical``; on the same rows they give 0.068127, a different baseline.
+
 Input table (CSV or parquet), one row per candidate pair of a DEV case:
 
     case_pdb             PDB id of the case, e.g. 9CDZ
@@ -37,22 +51,63 @@ Steps, in this order; any failure ends with exit code 2 and nothing is written.
 5. ``--exclude-case`` and ``--drop-undetermined`` are applied and what they remove is
    counted in cases and groups, not only in rows (see "Reported denominators").
 6. The labels must hold both classes.
-7. B2 is evaluated on DEV out of fold (see "What the score means").
+7. B2 is evaluated on DEV out of fold (see "What the score means"). With
+   ``--gate-report`` the gate's own B2 figures are read and stored next to these; when
+   the procedure is the registered one (``--folds gate-groupkfold --weighting none``) the
+   out-of-fold hierarchical and pooled Brier scores must equal the gate's to 6 decimals,
+   and the pair, case and group counts must be equal, or the run stops.
 8. The calibrator is fitted on all remaining rows, ``<bundle-id>.bundle.json`` is written
    and ``SHA256SUMS`` is updated. The report is printed to standard output as JSON.
 
+Folds (``--folds``). ``gate-groupkfold`` (default): ``calibration.gate_group_kfold``, the
+gate's ``GroupKFold(n_splits)`` on integer group ids, which gives each group in turn,
+largest first, to the fold with the fewest rows; no seed is used. ``seeded``:
+``calibration.group_folds``, group ids shuffled with ``--seed`` and dealt round-robin
+(equal numbers of groups per fold). The assignment is stored in ``training``
+(``dev_oof_fold_of_group``) because P3-2 must state how its folds relate to it.
+
+Weighting (``--weighting``). ``none`` (default): no sample weights, as the gate.
+``uniform``: every row weight 1, the same fit. ``hierarchical``: ``1 / (S * m_g * n_i)``.
+
+Bootstrap. The interval stored as ``dev_oof_brier_ci95_*`` is the percentile interval of
+``--n-boot`` (registered: 10,000) resamples of split groups with seed ``--seed``
+(registered: 20261205), drawn by ``metrics.group_bootstrap``. The gate reported a
+2,000-draw interval drawn another way; with ``--gate-report`` it is stored separately as
+``gate_b2_brier_ci95_*_2000_draws`` and is not the registered interval.
+
 What the score means. ``dev_oof_hierarchical_brier`` is computed from predictions made by
 five calibrators, each fitted without the split groups of one fold and applied to those
-groups (grouped 5-fold, hierarchical weights). It estimates how the *fitting procedure*
-(isotonic calibration of ``k_label / 5`` on about four fifths of the DEV groups) scores on
-groups it has not seen. It is not the score of the calibrator stored in the bundle: that
+groups (grouped 5-fold). It estimates how the *fitting procedure* (isotonic calibration of
+``k_label / 5`` on about four fifths of the DEV groups) scores on groups it has not seen. It is not the score of the calibrator stored in the bundle: that
 one is refitted on all DEV rows in step 8 and is never applied here to a row it has not
 seen (its in-sample score would be optimistic and is not computed). The stored calibrator
 is fitted on more groups and is usually no worse than the estimate, but that is not
 guaranteed and the estimate is not a bound. The interval is a percentile bootstrap over
 split groups with the predictions held fixed: it shows the spread over resampled groups,
-not the variability of refitting, and not the dependence on the fold assignment (the
-seed). Nothing here is evidence about TEST cases or about other engines or conditions.
+not the variability of refitting, and not the dependence on the fold assignment.
+``dev_oof_pooled_brier`` (every pair weighted equally) is a diagnostic, not the registered
+score. Nothing here is evidence about TEST cases or about other engines or conditions.
+
+On which pairs. The calibrator and the score see only the rows of the table, and a row
+needs a label: for the gate's table, a candidate pair whose two residues are observed in
+the experimental structure and whose label is determinate. So the calibrator estimates
+P(contact | k_label, label determinable), and the out-of-fold score describes it on that
+population. The tool computes ``k_label`` the same way for every candidate, including
+pairs whose label could not have been determined; for those the same map is applied as
+an extrapolation that these rows cannot check. ``build_b2_registered.py`` records how
+many such pairs there are (``population_*`` in ``training``).
+
+Use from another script. ``execute(argv, extra_training=...)`` runs the steps above and
+returns ``(exit code, report)``; the entries of ``extra_training`` are added to
+``training`` (a key the script or the builder writes itself stops the run). ``main`` is
+``execute`` followed by printing the report.
+
+Notice (``--notice-template``). Without it the builder's default text is used. With it
+the text is ``str.format``-ed with the fields ``bundle_kind``, ``label_basis``,
+``engines``, ``conditions`` (comma-separated), ``c_star_A``, ``n_pairs``, ``n_cases``,
+``n_groups``, ``n_splits``, ``n_boot``, ``oof_brier``, ``oof_pooled_brier``, ``ci_low``,
+``ci_high`` (floats, so ``{oof_brier:.4f}`` works) and ``detail`` (the
+``--label-basis-detail`` entries, ``{detail[key]}``). An unknown field stops the run.
 
 A fold with one label class. If the rows outside a fold all carry the same label ``c``,
 the calibrator fitted on them is the constant ``c`` whatever the scores are. The rows of
@@ -79,7 +134,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import get_args
 
@@ -93,6 +148,7 @@ from ringpepcert.predict.score import calibrate
 from ringpepcert.research.bundle_builder import (
     PAIR_COLS,
     WEIGHTINGS,
+    TrainingValue,
     b2_raw_score,
     build_b2_bundle,
     check_unique_pairs,
@@ -100,8 +156,9 @@ from ringpepcert.research.bundle_builder import (
     table_c_star_source,
     write_bundle,
 )
-from ringpepcert.research.calibration import oof_isotonic
+from ringpepcert.research.calibration import gate_group_kfold, group_folds, oof_isotonic
 from ringpepcert.research.metrics import (
+    brier,
     check_labels,
     group_bootstrap,
     hierarchical_base_rate,
@@ -115,14 +172,32 @@ from ringpepcert.research.splits import (
     case_key,
     check_split_file,
     dev_cases,
+    group_key,
     load_split,
     read_dev_table,
 )
 
-# Seed registered in configs/gonogo.yaml. How the gate run of 2026-12-06 used it to
-# assign groups to folds is not documented, so the fold assignment here may differ.
+# Seed registered in configs/gonogo.yaml. The gate run of 2026-12-06 did not use it for
+# the folds (GroupKFold without shuffle); it seeds the bootstrap, and the folds only
+# under --folds seeded.
 REGISTERED_SEED = 20261205
+REGISTERED_N_BOOT = 10000  # configs/gonogo.yaml bootstrap n
+REGISTERED_N_SPLITS = 5  # scripts/gates/g3_headroom.py N_FOLDS
 EXIT_INPUT = 2
+FOLD_METHODS = ("gate-groupkfold", "seeded")
+_FOLD_TEXT = {
+    "gate-groupkfold": "sklearn GroupKFold(n_splits) without shuffle on integer group ids, "
+    "as scripts/gates/g3_headroom.py (calibration.gate_group_kfold); no seed",
+    "seeded": "group ids shuffled with numpy default_rng(seed) and dealt round-robin "
+    "(calibration.group_folds)",
+}
+# What --gate-report reads: G3.baselines.B2 of results/20261206_gates/gate_report.json.
+_GATE_B2_KEYS = ("brier_hierarchical", "brier_pooled", "brier_ci95_group_bootstrap", "pairs")
+_GATE_CI_NOTE = (
+    "gate_report.json G3.baselines.B2.brier_ci95_group_bootstrap: 2,000 draws of "
+    "numpy rng.choice over the sorted groups, seed 20261205 (scripts/gates/g3_headroom.py), "
+    "reporting only; the registered interval (10,000 draws) is dev_oof_brier_ci95_*"
+)
 
 # The freeze files that register the SHA-256 of the split file. They are read at run time
 # and never written. Both are consulted: if they disagree, or one cannot be read, there is
@@ -163,7 +238,29 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--condition", action="append", default=[], help="default: holo_receptor_template_given"
     )
-    parser.add_argument("--weighting", default="hierarchical", choices=WEIGHTINGS)
+    parser.add_argument(
+        "--weighting",
+        default="none",
+        choices=WEIGHTINGS,
+        help="calibrator sample weights; default none, as the registered gate run",
+    )
+    parser.add_argument(
+        "--folds",
+        default="gate-groupkfold",
+        choices=FOLD_METHODS,
+        help="out-of-fold assignment; default gate-groupkfold (the registered gate folds)",
+    )
+    parser.add_argument(
+        "--gate-report",
+        type=Path,
+        help="gate_report.json of the 2026-12-06 run: its B2 figures are stored and, for the "
+        "registered procedure, must be reproduced to 6 decimals",
+    )
+    parser.add_argument(
+        "--notice-template",
+        help="notice text with str.format fields (see the module docstring); default: the "
+        "builder's own notice",
+    )
     parser.add_argument(
         "--exclude-case",
         action="append",
@@ -185,7 +282,7 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("--n-splits", type=int, default=5)
-    parser.add_argument("--n-boot", type=int, default=10000)
+    parser.add_argument("--n-boot", type=int, default=REGISTERED_N_BOOT)
     parser.add_argument("--seed", type=int, default=REGISTERED_SEED)
     parser.add_argument("--overwrite", action="store_true")
     return parser
@@ -241,8 +338,92 @@ def _groups(frame: pd.DataFrame) -> set[str]:
     return {str(g) for g in frame["group_id"].tolist()}
 
 
-def run(args: argparse.Namespace) -> dict[str, object]:
+def _group_order(group: object) -> tuple[int, int, str]:
+    """Integer ids in numeric order, then any other id as text."""
+    text = group_key(group)
+    return (0, int(text), "") if text.isdigit() else (1, 0, text)
+
+
+def _fold_assignment(args: argparse.Namespace, groups: np.ndarray) -> dict[object, int]:
+    if args.folds == "gate-groupkfold":
+        return gate_group_kfold(groups, n_splits=args.n_splits)
+    return group_folds(groups, n_splits=args.n_splits, seed=args.seed)
+
+
+def _per_fold(pairs: pd.DataFrame, fold: np.ndarray, y: np.ndarray) -> list[dict[str, int]]:
+    """Units and rows held out in each fold; intermediate k (1..4) is where calibration acts."""
+    k = pairs["k_label"].to_numpy()
+    out = []
+    for f in sorted(set(fold.tolist())):
+        held = fold == f
+        part = pairs.loc[held]
+        out.append(
+            {
+                "fold": int(f),
+                "groups": int(part["group_id"].nunique()),
+                "cases": len(_cases(part)),
+                "rows": int(held.sum()),
+                "positives": int(y[held].sum()),
+                "rows_k_label_1_to_4": int(((k >= 1) & (k <= N_POSES - 1) & held).sum()),
+            }
+        )
+    return out
+
+
+def _read_gate_report(path: Path) -> dict[str, object]:
+    """``G3.baselines.B2`` and ``G3_pi_prerecorded`` of the gate report; nothing else is used."""
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+        b2 = report["G3"]["baselines"]["B2"]
+        pi = report["G3_pi_prerecorded"]
+    except (OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise ValueError(
+            f"{path}: cannot read G3.baselines.B2 and G3_pi_prerecorded: {exc!r}"
+        ) from exc
+    missing = [key for key in (*_GATE_B2_KEYS, "cases", "groups") if key not in b2]
+    ci = b2.get("brier_ci95_group_bootstrap")
+    if missing or not (isinstance(ci, list) and len(ci) == 2):
+        raise ValueError(f"{path}: G3.baselines.B2 lacks {missing or ['a two-value CI']}")
+    return {"b2": b2, "pi": pi}
+
+
+def _gate_regression(gate: dict[str, object], measured: dict[str, float | int]) -> list[str]:
+    """Differences between this run and the gate's B2 (6 decimals for scores, exact counts)."""
+    b2 = gate["b2"]
+    assert isinstance(b2, dict)
+    problems = []
+    for ours, theirs in (("hierarchical", "brier_hierarchical"), ("pooled", "brier_pooled")):
+        if round(float(measured[ours]), 6) != float(b2[theirs]):
+            problems.append(f"{ours} Brier {measured[ours]:.8f} vs gate {b2[theirs]}")
+    for ours, theirs in (("n_pairs", "pairs"), ("n_cases", "cases"), ("n_groups", "groups")):
+        if int(measured[ours]) != int(b2[theirs]):
+            problems.append(f"{ours} {measured[ours]} vs gate {b2[theirs]}")
+    return problems
+
+
+def _notice(template: str, fields: dict[str, object]) -> str:
+    try:
+        text = template.format(**fields)
+    except (KeyError, IndexError, ValueError, AttributeError) as exc:
+        raise ValueError(
+            f"--notice-template cannot be filled ({exc!r}); fields: {sorted(fields)}"
+        ) from exc
+    if not text.strip():
+        raise ValueError("--notice-template gives an empty notice")
+    return text
+
+
+def run(
+    args: argparse.Namespace, *, extra_training: Mapping[str, TrainingValue] | None = None
+) -> dict[str, object]:
+    """Steps 1-8 of the module docstring; returns the report.
+
+    ``extra_training`` (used by ``build_b2_registered.py``: population and provenance) is
+    added to ``training`` as given. A key that this script or the builder writes itself
+    stops the run before anything is written.
+    """
     detail = _detail(args.label_basis_detail)
+    gate = _read_gate_report(args.gate_report) if args.gate_report is not None else None
     excluded = _excluded(args.exclude_case)
     if args.c_star_A != C_STAR_A:
         raise ValueError(
@@ -300,13 +481,16 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     shape = hierarchy(pairs)
     weight = hierarchical_weights(pairs) if args.weighting == "hierarchical" else None
 
+    groups = pairs["group_id"].to_numpy()
+    assignment = _fold_assignment(args, groups)
     oof = oof_isotonic(
         score,
         y,
-        pairs["group_id"].to_numpy(),
+        groups,
         n_splits=args.n_splits,
         seed=args.seed,
         sample_weight=weight,
+        fold_of_group=assignment,
     )
     if oof.single_class_folds:
         folds = ", ".join(str(f) for f in oof.single_class_folds)
@@ -319,8 +503,70 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         )
     scored = pairs.assign(p_b2_oof=oof.p)
     interval = group_bootstrap(scored, "p_b2_oof", n_boot=args.n_boot, seed=args.seed)
+    pooled = brier(oof.p, y)
     pi = hierarchical_base_rate(pairs)
     rows_out_of_range = int(oof.out_of_range.sum())
+    per_fold = _per_fold(pairs, oof.fold, y)
+    fold_of_group = [
+        f"{group_key(g)}:{f}"
+        for g, f in sorted(oof.fold_of_group.items(), key=lambda t: _group_order(t[0]))
+    ]
+    registered = (
+        args.folds == "gate-groupkfold"
+        and args.weighting == "none"
+        and args.n_splits == REGISTERED_N_SPLITS
+    )
+    registered_boot = args.n_boot == REGISTERED_N_BOOT and args.seed == REGISTERED_SEED
+
+    gate_training: dict[str, str | int | float | list[str]] = {}
+    gate_summary: dict[str, object] | None = None
+    if gate is not None:
+        b2, gate_pi = gate["b2"], gate["pi"]
+        assert isinstance(b2, dict) and isinstance(gate_pi, dict)
+        measured = {
+            "hierarchical": interval.score,
+            "pooled": pooled,
+            "n_pairs": shape.n_rows,
+            "n_cases": shape.n_cases,
+            "n_groups": shape.n_groups,
+        }
+        problems = _gate_regression(gate, measured)
+        if registered and problems:
+            raise ValueError(
+                "the registered procedure does not reproduce the gate's B2 ("
+                + "; ".join(problems)
+                + "). The comparison set of the gate is the DEV cases with B3 (it drops "
+                "9DBN_B: --exclude-case 9DBN_B); check the table and the options."
+            )
+        regression = (
+            "reproduced: out-of-fold hierarchical and pooled Brier equal the gate's to 6 "
+            "decimals; pairs, cases and groups equal"
+            if registered
+            else "not compared: the procedure differs from the gate's ("
+            + ("; ".join(problems) if problems else "same figures")
+            + ")"
+        )
+        ci_low, ci_high = (float(v) for v in b2["brier_ci95_group_bootstrap"])
+        gate_training = {
+            "gate_report_file": args.gate_report.name,
+            "gate_report_sha256": sha256_file(args.gate_report),
+            "gate_b2_brier_hierarchical": float(b2["brier_hierarchical"]),
+            "gate_b2_brier_pooled": float(b2["brier_pooled"]),
+            "gate_b2_brier_ci95_low_2000_draws": ci_low,
+            "gate_b2_brier_ci95_high_2000_draws": ci_high,
+            "gate_b2_brier_ci95_2000_draws_source": _GATE_CI_NOTE,
+            "gate_b2_regression": regression,
+        }
+        if "pi_hierarchical_dev_candidates" in gate_pi:
+            gate_training["gate_pi_hierarchical_dev_candidates"] = float(
+                gate_pi["pi_hierarchical_dev_candidates"]
+            )
+            gate_training["gate_pi_denominator"] = (
+                f"{gate_pi.get('dev_cases')} DEV cases, {gate_pi.get('dev_candidate_pairs')} "
+                f"pairs, {gate_pi.get('dev_groups')} groups (all DEV candidate pairs; the rate "
+                "of the rows fitted here is dev_hierarchical_base_rate)"
+            )
+        gate_summary = {"b2": b2, "regression": regression, "differences": problems}
 
     excluded_ids = sorted(f"{p}_{c}" for p, c in excluded)
     units: dict[str, int | list[str]] = {
@@ -346,25 +592,66 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         "dev_oof_hierarchical_brier": interval.score,
         "dev_oof_brier_ci95_low": interval.ci[0],
         "dev_oof_brier_ci95_high": interval.ci[1],
+        "dev_oof_pooled_brier": pooled,
         "dev_oof_folds": args.n_splits,
-        "dev_oof_seed": args.seed,
+        "dev_oof_fold_method": args.folds,
+        "dev_oof_fold_rule": _FOLD_TEXT[args.folds],
+        **({"dev_oof_seed": args.seed} if args.folds == "seeded" else {}),
+        "dev_oof_fold_of_group": fold_of_group,
+        "dev_oof_groups_per_fold": [str(f["groups"]) for f in per_fold],
+        "dev_oof_rows_per_fold": [str(f["rows"]) for f in per_fold],
         "dev_oof_single_class_folds": [str(f) for f in oof.single_class_folds],
         "dev_oof_rows_out_of_range": rows_out_of_range,
+        "dev_oof_registered_procedure": "yes" if registered else "no",
         "dev_bootstrap_n": args.n_boot,
+        "dev_bootstrap_seed": args.seed,
+        "dev_bootstrap_unit": "split_group",
+        "dev_bootstrap_registered": "yes" if registered_boot else "no",
         "dev_hierarchical_base_rate": pi,
+        **gate_training,
     }
+    if extra_training:
+        clash = sorted(set(extra_training) & set(training))
+        if clash:
+            raise ValueError(f"extra training entries would replace computed key(s) {clash}")
+        training.update(extra_training)
+    engines = args.engine or ["protenix-v2"]
+    conditions = args.condition or ["holo_receptor_template_given"]
+    notice = None
+    if args.notice_template is not None:
+        notice = _notice(
+            args.notice_template,
+            {
+                "bundle_kind": args.bundle_kind,
+                "label_basis": args.label_basis,
+                "engines": ", ".join(engines),
+                "conditions": ", ".join(conditions),
+                "c_star_A": args.c_star_A,
+                "n_pairs": shape.n_rows,
+                "n_cases": shape.n_cases,
+                "n_groups": shape.n_groups,
+                "n_splits": args.n_splits,
+                "n_boot": args.n_boot,
+                "oof_brier": interval.score,
+                "oof_pooled_brier": pooled,
+                "ci_low": interval.ci[0],
+                "ci_high": interval.ci[1],
+                "detail": detail,
+            },
+        )
     bundle = build_b2_bundle(
         pairs,
         bundle_id=args.bundle_id,
         label_basis=args.label_basis,
         label_basis_detail=detail,
-        engines=args.engine or ["protenix-v2"],
-        conditions=args.condition or ["holo_receptor_template_given"],
+        engines=engines,
+        conditions=conditions,
         c_star_A=args.c_star_A,
         created=args.created,
         training=training,
         bundle_kind=args.bundle_kind,
         weighting=args.weighting,
+        notice=notice,
         split_table=table,
         split_check=split_check,
     )
@@ -396,35 +683,59 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         "uninformative_brier": pi * (1.0 - pi),
         "b2_oof_hierarchical_brier": interval.score,
         "b2_oof_brier_ci95": list(interval.ci),
+        "b2_oof_pooled_brier": pooled,
         "b2_oof_brier_is": (
             "out-of-fold estimate for the fitting procedure on held-out groups; "
             "not the score of the stored calibrator, which is refitted on all rows"
         ),
+        "registered_procedure": "yes" if registered else "no",
         "oof": {
+            "method": args.folds,
             "n_splits": args.n_splits,
-            "seed": args.seed,
+            "seed": args.seed if args.folds == "seeded" else None,
             "single_class_folds": list(oof.single_class_folds),
             "rows_out_of_range": rows_out_of_range,
         },
+        "folds": {
+            "rule": _FOLD_TEXT[args.folds],
+            "per_fold": per_fold,
+            "fold_of_group": fold_of_group,
+        },
         "bootstrap": {"unit": "split_group", "n_boot": args.n_boot, "seed": args.seed},
+        "gate": gate_summary,
+        "notice": bundle.notice,
+        "notice_characters": len(bundle.notice),
         "calibrator_knots": {"x": calibrator.x, "y": calibrator.y},
         "p_contact_by_k_label": {str(k): float(v) for k, v in enumerate(by_level.tolist())},
     }
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def execute(
+    argv: Sequence[str] | None = None,
+    *,
+    extra_training: Mapping[str, TrainingValue] | None = None,
+) -> tuple[int, dict[str, object] | None]:
+    """Parse ``argv`` and run; ``(0, report)`` or ``(2, None)`` after printing the reason."""
     args = _parser().parse_args(argv)
     try:
-        report = run(args)
+        return 0, run(args, extra_training=extra_training)
     except SplitViolation as exc:
         print(f"split violation, nothing was written: {exc}", file=sys.stderr)
-        return EXIT_INPUT
     except (ValueError, FileNotFoundError, FileExistsError) as exc:
         print(f"input problem, nothing was written: {exc}", file=sys.stderr)
-        return EXIT_INPUT
+    return EXIT_INPUT, None
+
+
+def print_report(report: Mapping[str, object]) -> None:
     json.dump(report, sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")
-    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    code, report = execute(argv)
+    if report is not None:
+        print_report(report)
+    return code
 
 
 if __name__ == "__main__":

@@ -63,10 +63,15 @@ and without carriage returns, JSON and TOML files parse, no file name ends in ``
 refuses to install such a plugin), and the skill front matter uses only the fields that
 every host accepts and names the licence of ``pyproject.toml``.
 
-While every built-in model bundle is a synthetic example, the build appends one sentence
-that says so to the descriptions a user reads before the first run (extension manifest,
-plugin, skill, the two README files): those texts promise contact probabilities, and this
-build gives none for a real prediction.
+The bundle-state sentence. The descriptions a user reads before the first run (extension
+manifests, plugin, skill) promise contact probabilities; what a build can give for a real
+prediction depends on the built-in model bundles. The build therefore appends one sentence
+chosen by the set of built-in bundle kinds (``bundle_state_texts``), and puts a Korean note
+of the same content into the three README files. Only synthetic examples: real
+predictions get no probabilities. A ``baseline_b2_dev`` bundle besides: probabilities for
+real predictions only for its engine and condition, calibrated on DEV, not evaluated on
+TEST, provisional labels. Any other set of kinds stops the build until a sentence for it
+is written here, so that a new kind of bundle cannot ship under an old description.
 
 Version strings. ``pyproject.toml`` holds a PEP 440 version. The MCPB manifest
 specification defines ``version`` as a semantic version (``mcpb validate`` 2.1.2 does not
@@ -115,11 +120,14 @@ LICENSE_NAME = "LICENSE"
 EXAMPLE_ID = "cyc8_demo"
 EXAMPLE_ENGINE = "synthetic-fixture"
 
-# Built-in model bundles and the kind that marks a hand-written example.
+# Built-in model bundles, the kind that marks a hand-written example and the kind of the
+# DEV-calibrated B2 baseline.
 BUNDLE_GLOB = "*.bundle.json"
 SYNTHETIC_KIND = "synthetic_fixture"
-# Appended to the descriptions while every built-in bundle is of that kind. No colon
-# followed by a blank and no " #": the skill description is an unquoted YAML value.
+B2_KIND = "baseline_b2_dev"
+# Appended to the descriptions; one sentence per set of built-in bundle kinds (see
+# ``bundle_state_texts``). No colon followed by a blank and no " #": the skill description
+# is an unquoted YAML value.
 SYNTHETIC_ONLY_SENTENCE = (
     "This version ships a synthetic example bundle only, so real predictions get "
     "pose-support counts and distances and no probabilities."
@@ -128,6 +136,26 @@ SYNTHETIC_ONLY_NOTE_KO = (
     "이 버전에는 합성 예제 번들만 들어 있다. 실제 예측을 넣으면 확률은 나오지 않고 "
     "포즈 지지수와 거리만 나온다. 합성 예제의 확률은 손으로 적은 예시 숫자다."
 )
+B2_BASELINE_SENTENCE = (
+    "Probabilities for real predictions come only from a B2 baseline bundle for Protenix-v2 "
+    "predictions made with the experimental receptor structure given as a template "
+    "(calibrated on DEV data only, not evaluated on TEST, provisional labels), and the tool "
+    "asks for that condition; other real predictions get pose-support counts and distances "
+    "and no probabilities."
+)
+B2_BASELINE_NOTE_KO = (
+    "이 버전에는 모델 번들이 두 종류 들어 있다. 합성 예제 번들(`synthetic_fixture`)은 동작 확인용이며 "
+    "그 확률은 손으로 적은 예시 숫자다. B2 기준선 번들(`baseline_b2_dev`)은 실험으로 얻은 수용체 "
+    "구조를 주형(template)으로 주고 만든 Protenix-v2 예측에만 쓰인다. 그 확률은 다섯 포즈 가운데 "
+    "4.5 Å 안에 든 포즈 수를 프로젝트 벤치마크의 DEV 자료로만 보정한 값이며, TEST로 평가하지 않았고 "
+    "라벨 근거는 잠정(`provisional`)이다. Protenix 출력 폴더를 넣으면 도구가 이 조건을 묻는다. "
+    "그 밖의 실제 예측에는 확률 없이 포즈 지지수와 거리만 나온다."
+)
+# The descriptions for each set of built-in bundle kinds: (English sentence, Korean note).
+BUNDLE_STATE_TEXTS: dict[frozenset[str], tuple[str, str]] = {
+    frozenset({SYNTHETIC_KIND}): (SYNTHETIC_ONLY_SENTENCE, SYNTHETIC_ONLY_NOTE_KO),
+    frozenset({SYNTHETIC_KIND, B2_KIND}): (B2_BASELINE_SENTENCE, B2_BASELINE_NOTE_KO),
+}
 
 # A zip entry stores a local date and time in steps of two seconds, 1980-01-01 00:00:00 at
 # the earliest. ``entry_timestamp`` picks one of this many steps after that moment.
@@ -173,7 +201,7 @@ class Project:
     license: str  # SPDX expression, as written in pyproject.toml
     license_file: Path  # the root LICENSE file
     python_pin: str  # MAJOR.MINOR written to .python-version
-    synthetic_only: bool  # every built-in model bundle is a synthetic example
+    bundle_kinds: frozenset[str]  # the bundle_kind values of the built-in model bundles
 
 
 # --------------------------------------------------------------------------- versions
@@ -327,28 +355,40 @@ def load_json_template(path: Path) -> dict:
     return value
 
 
+def bundle_state_texts(kinds: Iterable[str]) -> tuple[str, str]:
+    """The English sentence and the Korean note that describe this set of built-in bundle kinds.
+
+    Raises ``BuildError`` for a set that has no texts in ``BUNDLE_STATE_TEXTS``: a build
+    whose descriptions do not say what its bundles can give must not be made.
+    """
+    key = frozenset(kinds)
+    texts = BUNDLE_STATE_TEXTS.get(key)
+    if texts is None:
+        raise BuildError(
+            f"the built-in model bundles have the kind(s) {', '.join(sorted(key)) or 'none'}, "
+            "and build_dist.py has no description sentence for that set. Add one to "
+            "BUNDLE_STATE_TEXTS that says what this build can give for a real prediction."
+        )
+    return texts
+
+
 def fill_tokens(text: str, project: Project, source: Path) -> str:
     """Fill ``{{VERSION}}``, ``{{SEMVER}}`` and ``{{BUNDLE_NOTE}}`` of a README template.
 
-    ``{{BUNDLE_NOTE}}`` stands on a line of its own followed by a blank line. It becomes
-    the Korean synthetic-only note, or it is removed with its blank line once a fitted
-    bundle ships.
+    ``{{BUNDLE_NOTE}}`` stands on a line of its own. It becomes the Korean note of
+    ``bundle_state_texts`` for the built-in bundle kinds.
     """
     filled = text.replace("{{VERSION}}", project.version).replace("{{SEMVER}}", project.semver)
-    if project.synthetic_only:
-        filled = filled.replace("{{BUNDLE_NOTE}}", SYNTHETIC_ONLY_NOTE_KO)
-    else:
-        filled = filled.replace("{{BUNDLE_NOTE}}\n\n", "").replace("{{BUNDLE_NOTE}}", "")
+    filled = filled.replace("{{BUNDLE_NOTE}}", bundle_state_texts(project.bundle_kinds)[1])
     if "{{" in filled:
         raise BuildError(f"{source} has a placeholder that build_dist.py does not know")
     return filled
 
 
 def with_bundle_state(description: str, project: Project) -> str:
-    """``description`` plus the synthetic-only sentence while no fitted bundle ships."""
-    if not project.synthetic_only:
-        return description
-    return f"{description.rstrip()} {SYNTHETIC_ONLY_SENTENCE}"
+    """``description`` plus the sentence of ``bundle_state_texts`` for the built-in bundle kinds."""
+    sentence = bundle_state_texts(project.bundle_kinds)[0]
+    return f"{description.rstrip()} {sentence}"
 
 
 def with_license(document: dict, project: Project, source: Path) -> dict:
@@ -453,6 +493,8 @@ def read_project(root: Path = ROOT) -> Project:
             f"src/{name}/data/bundles holds no {BUNDLE_GLOB} file; the archives need at least "
             "the synthetic example bundle (scripts/make_synthetic_bundle.py writes it)."
         )
+    bundle_kinds = frozenset(kinds.values())
+    bundle_state_texts(bundle_kinds)  # stop here, before anything is staged, for an unknown set
     return Project(
         name=name,
         version=version,
@@ -462,7 +504,7 @@ def read_project(root: Path = ROOT) -> Project:
         license=license_expression.strip(),
         license_file=license_file,
         python_pin=pin,
-        synthetic_only=all(kind == SYNTHETIC_KIND for kind in kinds.values()),
+        bundle_kinds=bundle_kinds,
     )
 
 

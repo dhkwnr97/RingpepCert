@@ -1,10 +1,17 @@
 # RingpepCert 설치 안내
 
-2026-12-08 작성, 2026-12-11 고침. 대상 버전은 0.1.0이다.
+2026-12-08 작성, 2026-12-12 고침. 대상 버전은 main 브랜치의 0.2.0.dev0이다. 공개 릴리스 v0.1.0과 다른 점은 바로 아래에 적는다.
 
 이 문서는 RingpepCert를 쓰는 곳(표면)마다 설치 방법을 적는다. 명령에는 근거를 붙였다.
 
-이 버전에는 합성 예제 번들만 들어 있다. 실제 예측 폴더를 넣으면 확률은 나오지 않고 포즈 지지수와 거리만 나온다. 확률이 나오는 입력은 같이 배포하는 합성 예제(4.1절)뿐이고, 그 확률은 손으로 적은 예시 숫자다.
+**들어 있는 모델 번들.**
+
+| 버전 | 번들 | 실제 Protenix 예측 폴더를 넣으면 |
+|---|---|---|
+| 0.2.0.dev0 (main) | 합성 예제 번들 `synthetic-fixture-v1`, B2 기준선 번들 `b2-dev-protenix-v2-v1` | 도구가 조건을 묻는다(4.2절). 수용체의 실험 구조를 주형으로 주었다고 답하면 B2 번들의 확률이 나온다. 그 밖의 답이면 포즈 지지수와 거리만 나온다 |
+| 0.1.0 (릴리스) | 합성 예제 번들 `synthetic-fixture-v1`만 | 확률 없이 포즈 지지수와 거리만 나온다. 조건 질문은 나오지 않는다 |
+
+합성 예제 번들의 확률은 손으로 적은 예시 숫자이고 같이 배포하는 합성 예제(4.1절)에만 쓰인다. B2 기준선 번들의 확률은 프로젝트 벤치마크의 DEV 자료로만 보정했고, TEST로 평가하지 않았으며, 라벨 근거가 잠정(`provisional`)이다. 범위와 수치는 [모델 카드](model-cards/b2-dev-protenix-v2-v1.md)에 있다.
 
 - **실행함**: 이 저장소의 개발 환경에서 직접 실행한 명령이다. 환경은 Windows 11의 Python 3.13.5와 Node v24.3.0, WSL2의 Python 3.13.5와 uv 0.6.17이다.
 - **조사 기록**: `docs/research-notes/`에 출처와 함께 적힌 명령이다. 이 환경에서 실행하지는 않았다.
@@ -36,7 +43,7 @@ ChatGPT 웹과 모바일은 로컬 서버에 연결하지 못한다. 이 표의 
 python scripts/build_dist.py --out <출력 폴더>
 ```
 
-근거: 실행함. Windows와 WSL에서 각각 실행했고 네 파일의 SHA-256이 두 환경에서 같았다(2026-12-09에 0.1.0.dev0, 2026-12-11에 0.1.0).
+근거: 실행함. Windows와 WSL에서 각각 실행했고 네 파일의 SHA-256이 두 환경에서 같았다(2026-12-09에 0.1.0.dev0, 2026-12-11에 0.1.0, 2026-12-12에 0.2.0.dev0).
 
 - 네 파일이 생긴다: `-uv.mcpb`, `-claude-plugin.zip`, `-codex.zip`, `-example-cyc8_demo.zip`.
 - 일부만 만들려면 `--only uv-mcpb`처럼 적는다. 여러 번 적을 수 있다. 값은 `uv-mcpb`, `claude-plugin`, `codex`, `example`, `binary-mcpb`다.
@@ -57,9 +64,9 @@ python scripts/build_dist.py --out <출력 폴더>
 python scripts/build_dist.py --update-lock
 ```
 
-근거: 실행함(WSL, uv 0.6.17). 이 명령은 임시 폴더에 배포용 `pyproject.toml`을 쓰고 루트 `uv.lock`을 출발점으로 `uv lock`을 돌린다. 결과의 패키지 43개가 모두 루트 `uv.lock`과 같은 버전이었다(2026-12-09의 0.1.0.dev0과 2026-12-11의 0.1.0에서 모두). 2026-12-09(0.1.0.dev0)에 다음도 확인했다. 출발점 없이 새로 풀었을 때는 uvicorn이 0.56.0으로 잡혔다(루트는 0.55.0). 풀어 둔 세 서버 폴더에서 `uv lock --check`가 종료 코드 0을 냈고, `uv run --locked`로 서버가 떴다(12절). 버전, 요구 패키지, `requires-python`을 하나씩 바꾼 폴더에서는 `uv lock --check`가 실패했다.
+근거: 실행함(WSL, uv 0.6.17). 이 명령은 임시 폴더에 배포용 `pyproject.toml`을 쓰고 루트 `uv.lock`을 출발점으로 `uv lock`을 돌린다. 결과의 패키지 43개가 모두 루트 `uv.lock`과 같은 버전이었다(2026-12-09의 0.1.0.dev0, 2026-12-11의 0.1.0, 2026-12-12의 0.2.0.dev0에서 모두. 0.2.0.dev0에서는 두 잠금 파일 모두 `ringpepcert`의 버전 줄 하나만 바뀌었다). 2026-12-09(0.1.0.dev0)에 다음도 확인했다. 출발점 없이 새로 풀었을 때는 uvicorn이 0.56.0으로 잡혔다(루트는 0.55.0). 풀어 둔 세 서버 폴더에서 `uv lock --check`가 종료 코드 0을 냈고, `uv run --locked`로 서버가 떴다(12절). 버전, 요구 패키지, `requires-python`을 하나씩 바꾼 폴더에서는 `uv lock --check`가 실패했다.
 
-CI가 쓰는 uv 0.13.13도 uv 0.6.17이 쓴 잠금 파일을 그대로 받아들였다. 2026-12-11(0.1.0)에 WSL에서 `uvx --from uv==0.13.13 uv lock --check`를 루트와 `staging/` 아래 세 서버 폴더(`uv-mcpb`, `claude-plugin/server`, `codex/server`)에서 돌렸고 모두 종료 코드 0이었다. uv 0.13.13의 `uv run --locked`로 서버를 띄우는 것은 확인하지 못했다. [검증 필요] CI의 `uv run --locked` 시험이 이것을 본다.
+CI가 쓰는 uv 0.13.13도 uv 0.6.17이 쓴 잠금 파일을 그대로 받아들였다. 2026-12-11(0.1.0)과 2026-12-12(0.2.0.dev0)에 WSL에서 `uvx --from uv==0.13.13 uv lock --check`를 루트와 `staging/` 아래 세 서버 폴더(`uv-mcpb`, `claude-plugin/server`, `codex/server`)에서 돌렸고 모두 종료 코드 0이었다. uv 0.13.13의 `uv run --locked`로 서버를 띄우는 것은 확인하지 못했다. [검증 필요] CI의 `uv run --locked` 시험이 이것을 본다.
 
 `.mcpb`의 선언 파일(manifest)은 아래 명령으로 검사한다.
 
@@ -123,7 +130,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 ### 4.1 설치 확인 (합성 예제)
 
-설치가 되었는지는 같이 배포하는 `ringpepcert-<버전>-example-cyc8_demo.zip`으로 확인한다. 이 버전에서 확률이 나오는 입력은 이 예제뿐이다. `.mcpb`, 플러그인, Codex 어느 쪽으로 설치했든 방법은 같다.
+설치가 되었는지는 같이 배포하는 `ringpepcert-<버전>-example-cyc8_demo.zip`으로 확인한다. 이 예제는 조건을 `case.json`에 적어 두었으므로 질문 없이 끝까지 돈다. `.mcpb`, 플러그인, Codex 어느 쪽으로 설치했든 방법은 같다.
 
 1. 압축 파일을 허용 폴더 안에 푼다. 따로 정하지 않았으면 Downloads에 푼다. `cyc8_demo` 폴더가 생긴다. Windows 탐색기의 "압축 풀기"는 압축 파일 이름과 같은 폴더를 하나 더 만들고 그 안에 `cyc8_demo`를 둔다.
 2. 채팅에서 그 폴더의 절대 경로를 주고 요청한다. 예: "`C:\Users\me\Downloads\cyc8_demo` 폴더의 입력 파일을 분석해 줘". 바깥 폴더(압축 파일 이름과 같은 폴더)의 경로를 주어도 된다.
@@ -135,7 +142,22 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 근거: 실행함. 시험 `tests/e2e/test_bundle_tree.py::test_unzipped_bundle_serves_the_three_tools`가 `.mcpb`와 예제 압축 파일을 풀고, 푼 서버를 MCP stdio 클라이언트로 불러 바깥 폴더 경로로 세 도구를 끝까지 호출한다. 위 숫자(133, 0, 여섯 값)는 그 시험이 도구의 출력과 맞춰 본다. 실제 Claude Desktop의 채팅에서 이 절차를 해 보지는 않았다. [검증 필요]
 
-예제 대신 실제 예측 폴더(예: Protenix 출력)를 주면 도구는 `unsupported`를 돌려주고, 이어서 분석하면 확률 없이 포즈 지지수와 거리만 담은 결과(근거 전용 실행)가 나온다. 설치가 잘못된 것이 아니다.
+예제 대신 실제 예측 폴더(예: Protenix 출력)를 주면 0.2.0.dev0에서는 4.2절의 조건 질문이 먼저 나온다. 0.1.0에서는 도구가 `unsupported`를 돌려주고, 이어서 분석하면 확률 없이 포즈 지지수와 거리만 담은 결과(근거 전용 실행)가 나온다. 어느 쪽도 설치가 잘못된 것이 아니다.
+
+### 4.2 조건 질문에 답하기 (0.2.0.dev0)
+
+Protenix 출력 파일에는 예측할 때 엔진에 무엇을 주었는지가 적혀 있지 않다. B2 기준선 번들은 한 조건(`holo_receptor_template_given`)의 예측에만 맞춘 것이므로, 도구는 Protenix 폴더를 받으면 분석 전에 조건을 묻는다(`validate_case`의 `needs_input`, 질문 id `declare_condition`). 도구는 조건을 추측하지 않고, 답이 오기 전에는 사례 핸들을 내지 않는다.
+
+| 답 | 뜻 | 결과 |
+|---|---|---|
+| `holo_receptor_template_given` | 수용체의 실험 구조(펩타이드가 결합한 holo 형태)를 예측 엔진에 주형(template)으로 주었다 | B2 기준선 번들의 확률이 나온다. 보고서 맨 위에 번들 종류 `baseline_b2_dev`, 라벨 근거 `provisional`, 번들 안내문이 나온다 |
+| `unknown` | 주형을 주지 않았거나, 다른 것을 주었거나, 모른다 | 확률 없이 포즈 지지수와 거리만 나온다(근거 전용 실행) |
+
+- 채팅에서는 Claude가 사용자에게 이 질문을 하고 사용자의 답을 도구에 넘긴다. Claude가 스스로 고르면 안 된다. 서버 지침과 스킬이 그렇게 적고 있다.
+- 명령줄에서는 `ringpepcert analyze <폴더> --condition holo_receptor_template_given`처럼 `--condition`으로 답한다. 답 없이 부르면 질문을 표준 오류에 적고 종료 코드 2로 끝난다.
+- `case.json`을 쓰면 `condition` 칸에 적어 두어 질문을 피할 수 있다.
+
+근거: 실행함. `tests/e2e/test_b2_builtin.py`가 합성 Protenix 배치 예제(`examples/synthetic/protenix_layout_demo`)로 MCP 서버의 질문, 답, 분석, 보고를 끝까지 돌리고, 모든 `p_contact`가 번들의 보정 매듭과 같은지 본다. `tests/e2e/test_cli.py`가 명령줄의 같은 흐름을 본다. 실제 Claude 앱의 채팅에서 이 질문을 받아 보지는 않았다. [검증 필요]
 
 ## 5. Claude Desktop의 Cowork와 Code 탭: 플러그인 zip
 
@@ -268,9 +290,9 @@ python scripts/build_dist.py --only binary-mcpb --binary-dir <PyInstaller 출력
 | 도구가 보이지 않는다(Claude Desktop 채팅) | `.mcpb` 확장이 설치되어 켜져 있는지 본다. 플러그인만으로는 채팅에서 도구가 나오지 않는다. 로그에 `uv`를 실행하지 못했다는 줄이 있으면 `uv`를 설치하고(3절) Desktop을 완전히 끝냈다가 다시 시작한다 [검증 필요] |
 | 도구가 보이지 않는다(Cowork, Code 탭, Claude Code) | `uv`가 PATH에 있는지 확인한다. `uv`를 방금 설치했으면 앱을 완전히 끝냈다가 다시 시작한다. 이미 떠 있던 앱은 새 PATH를 모른다. Claude Code에서는 `/mcp`로 서버 상태를 보고, 고친 뒤 `/reload-plugins`를 실행한다 |
 | `path_not_allowed` | 오류의 `hint`를 따른다. 입력을 허용 폴더로 옮기거나 허용 폴더를 추가한다(8절). 허용 폴더가 하나도 없다고 나오면 폴더를 정해야 한다. Linux와 WSL에서 흔하다 |
-| 실제 예측 폴더에서 확률이 나오지 않는다(`unsupported`, 근거 전용 실행) | 이 버전에서는 정상이다. 합성 예제 번들만 들어 있다. 설치 확인은 4.1절의 예제로 한다 |
+| 실제 예측 폴더에서 확률이 나오지 않는다(`unsupported`, 근거 전용 실행) | 0.1.0에서는 정상이다(합성 예제 번들만 들어 있다). 0.2.0.dev0에서는 Protenix-v2 출력이고 조건 질문에 `holo_receptor_template_given`이라고 답했을 때만 확률이 나온다(4.2절). 다른 엔진, 다른 조건, `unknown`은 근거 전용 실행이 정상이다 |
 | 새 버전을 풀었는데 옛 버전 번호가 보인다 | 11.2절을 본다 |
-| `needs_input` | 도구가 돌려준 질문에 답한다. 사슬 역할이나 사례 이름을 묻는다. 조건을 제한한 모델 번들이 설치돼 있으면 예측 엔진에 무엇을 주었는지(조건)도 묻는다. 이 버전에 든 합성 예제 번들만으로는 조건 질문이 나오지 않는다 |
+| `needs_input` | 도구가 돌려준 질문에 답한다. 사슬 역할이나 사례 이름을 묻는다. 조건을 제한한 모델 번들이 설치돼 있으면 예측 엔진에 무엇을 주었는지(조건)도 묻는다. 0.2.0.dev0에서는 내장 B2 번들 때문에 Protenix 폴더마다 조건 질문이 나온다(4.2절). 0.1.0에서는 나오지 않는다 |
 | 결과 폴더를 만들지 못한다(`output_not_writable`) | `output_dir`에 쓸 수 있는 허용 폴더를 준다 |
 | 플러그인 업로드가 거부된다 | 받은 zip을 그대로 올린다. 다시 압축하면 `.claude-plugin/plugin.json`이 zip 최상위에서 벗어날 수 있다 |
 | 설정 파일을 고친 뒤 서버가 로드되지 않는다 | 파일이 BOM 없는 UTF-8인지 확인한다. Windows PowerShell 5.1의 `>`와 `Out-File`은 BOM을 붙일 수 있다 |
@@ -314,14 +336,14 @@ python scripts/build_dist.py --only binary-mcpb --binary-dir <PyInstaller 출력
 
 ## 12. 확인된 것 / 실기기 확인이 필요한 것
 
-확인은 이 저장소의 개발 환경에서 했다. 2026-12-08과 2026-12-09에는 버전 0.1.0.dev0으로 했고, 2026-12-11에 0.1.0으로 묶음 만들기, 시험 전체(WSL과 Windows), `mcpb validate`, 잠금 파일 검사를 다시 했다. 실행 파일 형식(10절)과 `uv run` 시작은 0.1.0.dev0에서만 확인했다. 실기기는 실제 Claude Desktop, Claude Code, Codex가 설치된 사용자 PC를 말한다. 첫 줄(HC-04)만 개발 환경의 확인이 아니라 소유자의 보고다.
+확인은 이 저장소의 개발 환경에서 했다. 2026-12-08과 2026-12-09에는 버전 0.1.0.dev0으로 했고, 2026-12-11에 0.1.0으로, 2026-12-12에 0.2.0.dev0으로 묶음 만들기, 시험 전체(WSL과 Windows), uv manifest의 `mcpb validate`, 잠금 파일 검사를 다시 했다. 0.2.0.dev0에서는 DEV 사례 하나의 Protenix 출력 폴더로 조건 질문 → `holo_receptor_template_given` → 분석 → 보고를 MCP 클라이언트로 끝까지 돌렸고, 후보 237쌍이 모두 B2 번들로 채점되었으며 모든 `p_contact`가 번들의 보정 매듭과 같았다(로컬 확인. 원자료는 공개하지 않는다). 실행 파일 형식(10절)과 `uv run` 시작은 0.1.0.dev0에서만 확인했다. 실기기는 실제 Claude Desktop, Claude Code, Codex가 설치된 사용자 PC를 말한다. 첫 줄(HC-04)만 개발 환경의 확인이 아니라 소유자의 보고다.
 
 | 항목 | 확인된 것 | 실기기 확인이 필요한 것 |
 |---|---|---|
 | 실기기 설치 시험(HC-04) | 소유자가 실제 기기에 설치해 시험했고 통과했다(2026-12-11, 소유자의 보고) | 보고에 없는 것: 어느 앱(Claude Desktop, Cowork, Claude Code, Codex)에서 어느 묶음으로 시험했는지. 아래 줄의 오른쪽 칸은 개발 환경에서 확인하지 못한 항목이다 |
-| 묶음 만들기 | `scripts/build_dist.py`가 Windows와 WSL에서 네 파일을 만들었고 SHA-256이 같았다(0.1.0에서도 같았다). 두 번 만들어도 같았다(시험이 본다). 서버가 든 묶음의 최상위 `LICENSE`가 루트 파일과 바이트까지 같다(시험이 본다. 실행 파일 형식은 실행 파일 자리에 대용 파일을 둔 묶음으로 본다) | 없음 |
-| 잠금 파일 | `packaging/server-uv.lock`의 패키지 43개가 루트 `uv.lock`과 같은 버전이다(빌드와 시험이 본다). 풀어 둔 세 서버 폴더에서 `uv lock --check`가 통과했다(WSL, uv 0.6.17). uv 0.13.13의 `uv lock --check`도 루트와 `staging/`의 세 서버 폴더에서 통과했다(WSL, 2026-12-11) | Windows의 `uv` |
-| `.mcpb` 선언 파일 | `mcpb validate` 2.1.2가 uv manifest와 binary manifest를 통과시켰다(0.1.0에서도 같았다. 이때 binary manifest는 실행 파일 자리에 대용 파일을 두고 만들었다). `mcpb info`가 만든 파일을 읽었다(0.1.0.dev0) | Claude Desktop이 manifest 0.4의 uv 형식을 설치하고 실행하는지, 필요한 최소 Desktop 버전. Desktop이 버전 `0.1.0`을 어떻게 비교하는지 |
+| 묶음 만들기 | `scripts/build_dist.py`가 Windows와 WSL에서 네 파일을 만들었고 SHA-256이 같았다(0.1.0과 0.2.0.dev0에서도 같았다). 두 번 만들어도 같았다(시험이 본다). 서버가 든 묶음의 최상위 `LICENSE`가 루트 파일과 바이트까지 같다(시험이 본다. 실행 파일 형식은 실행 파일 자리에 대용 파일을 둔 묶음으로 본다) | 없음 |
+| 잠금 파일 | `packaging/server-uv.lock`의 패키지 43개가 루트 `uv.lock`과 같은 버전이다(빌드와 시험이 본다). 풀어 둔 세 서버 폴더에서 `uv lock --check`가 통과했다(WSL, uv 0.6.17). uv 0.13.13의 `uv lock --check`도 루트와 `staging/`의 세 서버 폴더에서 통과했다(WSL, 2026-12-11의 0.1.0과 2026-12-12의 0.2.0.dev0) | Windows의 `uv` |
+| `.mcpb` 선언 파일 | `mcpb validate` 2.1.2가 uv manifest와 binary manifest를 통과시켰다(0.1.0에서도 같았다. 이때 binary manifest는 실행 파일 자리에 대용 파일을 두고 만들었다). 0.2.0.dev0에서는 uv manifest만 다시 확인했다. `mcpb info`가 만든 파일을 읽었다(0.1.0.dev0) | Claude Desktop이 manifest 0.4의 uv 형식을 설치하고 실행하는지, 필요한 최소 Desktop 버전. Desktop이 버전 `0.1.0`을 어떻게 비교하는지 |
 | 묶음 안의 서버 | 압축을 푼 `.mcpb` 폴더에서 `python server.py --allow-dir <폴더>`를 다른 작업 폴더에서 띄웠다. MCP stdio 클라이언트로 도구 세 개를 확인했고, 풀어 둔 예제 압축 파일로 `validate_case` → `analyze_case` → `get_report`를 끝까지 호출했다(`tests/e2e/test_bundle_tree.py`, WSL과 Windows) | CI의 windows-latest 작업(CI는 아직 돌지 않았다) |
 | 설치 확인용 예제 | 예제 압축 파일의 내용이 `examples/synthetic/cyc8_demo`와 바이트까지 같다. 위 시험에서 후보 133쌍이 모두 채점되었다 | 실제 앱의 채팅에서 4.1절을 따라 해 보기 |
 | `uv run` 시작 | WSL의 uv 0.6.17로 `uv run --locked --directory <푼 폴더> server.py "${user_config.allowed_directories}" <폴더>`를 실행했다. `.venv`가 생기고 패키지 39개가 설치되었고 서버가 도구 세 개를 내놓았다. `uv.lock`은 바뀌지 않았다(시험 `test_uv_run_starts_the_locked_server`, 환경변수 `RINGPEPCERT_TEST_UV_RUN=1`일 때만 돈다) | Windows에서의 `uv run`(이 PC의 Windows에는 uv가 없다. CI가 맡는다). Desktop이 uv와 Python을 내려받는 과정. 패키지 캐시가 없는 PC의 첫 시작 시간 |

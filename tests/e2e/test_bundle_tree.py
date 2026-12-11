@@ -310,13 +310,23 @@ def test_manifests_and_plugin_name_the_license_and_the_repository(
     for line in (
         "cff-version: 1.2.0",
         "title: RingpepCert",
-        f"version: {project['version']}",
         f"license: {project['license']}",
         f'repository-code: "{repository}"',
         "  - given-names: Gerard",
         "    family-names: HAN",
     ):
         assert line in citation, line
+    # A release version is cited as it is. Between releases the main branch carries a
+    # PEP 440 development version (0.2.0.dev0), which is not a citable version: the citation
+    # then names the last release, which must be an earlier release version.
+    (cited,) = [line.removeprefix("version: ") for line in citation if line.startswith("version: ")]
+    version = project["version"]
+    if ".dev" in version:
+        release = version.split(".dev")[0]
+        assert re.fullmatch(r"\d+\.\d+\.\d+", cited), cited
+        assert tuple(map(int, cited.split("."))) < tuple(map(int, release.split("."))), cited
+    else:
+        assert cited == version
 
 
 def test_with_license_takes_the_value_from_pyproject(
@@ -712,7 +722,8 @@ def test_server_tree_ships_a_lock_that_matches_pyproject(dist: Path) -> None:
 @pytest.mark.parametrize(
     ("old", "new", "problem"),
     [
-        ('version = "0.1.0"\nsource = { virtual = "." }', None, "locks version"),
+        # {version} is the project version: the committed lock states it.
+        ('version = "{version}"\nsource = { virtual = "." }', None, "locks version"),
         (
             '{ name = "numpy", specifier = ">=2.0" }',
             '{ name = "numpy", specifier = ">=1.26" }',
@@ -737,6 +748,7 @@ def test_regression_stale_lock_is_refused(
     build_dist.check_server_lock(text, project)  # the committed lock is current
 
     if new is None:  # the project moved on to the next version, the lock did not
+        old = old.replace("{version}", project.version)
         assert text.count(old) == 1, old
         project = dataclasses.replace(project, version="0.1.1")
         stale = text
@@ -903,25 +915,32 @@ def test_regression_codex_template_with_double_quotes_stops_the_build(
 # --------------------------------------------------------------------------- descriptions
 
 
-def test_descriptions_state_synthetic_only_build(
+def test_descriptions_state_what_the_built_in_bundles_give(
     build_dist: ModuleType, dist: Path, tmp_path: Path
 ) -> None:
-    """While every built-in bundle is a synthetic example, the texts read before the first
-    run say so: extension manifest, plugin, skill and the two README files.
+    """The texts read before the first run say what the built-in bundles can give:
+    extension manifests, plugin, skill and the three README files.
 
-    Old behaviour: these texts promised "the probability that the contact is also seen in
-    the experimental structure" and nothing else, while a real prediction gets no
-    probability from this build.
+    The built-in bundles are the synthetic example and the DEV-calibrated B2 baseline, so
+    the sentence is the B2 one: probabilities for real predictions only for Protenix-v2
+    with the experimental receptor structure as template, calibrated on DEV only, not
+    evaluated on TEST, provisional labels. Old behaviour (0.1.0): the synthetic-only sentence.
     """
     kinds = build_dist.builtin_bundle_kinds("ringpepcert")
-    assert kinds and set(kinds.values()) == {"synthetic_fixture"}  # the state this test is about
-    assert build_dist.read_project().synthetic_only is True
-    sentence = build_dist.SYNTHETIC_ONLY_SENTENCE
-    assert "synthetic example" in sentence and "no probabilities" in sentence
+    assert set(kinds.values()) == {"synthetic_fixture", "baseline_b2_dev"}  # this test's state
+    assert build_dist.read_project().bundle_kinds == {"synthetic_fixture", "baseline_b2_dev"}
+    sentence, note = build_dist.bundle_state_texts(kinds.values())
+    assert sentence == build_dist.B2_BASELINE_SENTENCE and note == build_dist.B2_BASELINE_NOTE_KO
+    for phrase in ("Protenix-v2", "template", "DEV", "not evaluated on TEST", "provisional"):
+        assert phrase in sentence, phrase
+    assert "no probabilities" in sentence  # what every other real prediction gets
+    for phrase in ("Protenix-v2", "DEV", "TEST", "provisional", "합성 예제"):
+        assert phrase in note, phrase
 
     extension = _read(_one(dist, "*-uv.mcpb"))
     plugin = _read(_one(dist, "*-claude-plugin.zip"))
     codex = _read(_one(dist, "*-codex.zip"))
+    example = _read(_one(dist, "*-example-cyc8_demo.zip"))
     assert json.loads(extension["manifest.json"])["description"].endswith(sentence)
     assert json.loads(plugin[".claude-plugin/plugin.json"])["description"].endswith(sentence)
     for skill in (plugin[SKILL_PATH], codex[SKILL_PATH]):
@@ -929,8 +948,11 @@ def test_descriptions_state_synthetic_only_build(
         assert description.endswith(sentence)
         assert len(description) <= 1024  # the limit of the Agent Skills format
         assert ": " not in description and " #" not in description  # stays plain YAML text
-    for readme in (plugin["README.md"], codex["README.md"]):
-        assert build_dist.SYNTHETIC_ONLY_NOTE_KO in readme.decode("utf-8")
+        assert build_dist.SYNTHETIC_ONLY_SENTENCE not in description
+    for readme in (plugin["README.md"], codex["README.md"], example["cyc8_demo/README.md"]):
+        text = readme.decode("utf-8")
+        assert note in text and build_dist.SYNTHETIC_ONLY_NOTE_KO not in text
+        assert "{{" not in text
 
     # The self-contained build has its own manifest template; a stand-in for the
     # executable is enough to stage it.
@@ -947,10 +969,15 @@ def test_descriptions_state_synthetic_only_build(
     assert "that exist" in manifest["user_config"]["allowed_directories"]["description"]
 
 
-def test_fitted_bundle_drops_the_synthetic_only_texts(
+def test_bundle_state_sentence_follows_the_bundle_kinds(
     build_dist: ModuleType, tmp_path: Path
 ) -> None:
-    """The sentence is tied to the bundle kinds, not written into the templates."""
+    """The sentence is tied to the set of built-in bundle kinds, not written into the templates.
+
+    Synthetic examples only: the synthetic-only sentence and note. Synthetic plus B2: the B2
+    sentence and note. Any other set (here a frozen_release bundle) has no sentence yet, so
+    the build stops before it stages anything, instead of shipping an old description.
+    """
     bundles = tmp_path / "src" / "ringpepcert" / "data" / "bundles"
     bundles.mkdir(parents=True)
     (bundles / "a.bundle.json").write_bytes(b'{"bundle_kind": "synthetic_fixture"}\n')
@@ -960,18 +987,29 @@ def test_fitted_bundle_drops_the_synthetic_only_texts(
     (bundles / "b.bundle.json").write_bytes(b'{"bundle_kind": "frozen_release"}\n')
     kinds = build_dist.builtin_bundle_kinds("ringpepcert", tmp_path)
     assert kinds == {"a.bundle.json": "synthetic_fixture", "b.bundle.json": "frozen_release"}
+    with pytest.raises(build_dist.BuildError, match="no description sentence"):
+        build_dist.bundle_state_texts(kinds.values())
 
-    fitted = dataclasses.replace(build_dist.read_project(), synthetic_only=False)
-    assert build_dist.with_bundle_state("Text.", fitted) == "Text."
+    project = build_dist.read_project()
     template = "a\n\n{{BUNDLE_NOTE}}\n\nb {{VERSION}}\n"
-    assert build_dist.fill_tokens(template, fitted, Path("t")) == f"a\n\nb {fitted.version}\n"
-    synthetic = dataclasses.replace(fitted, synthetic_only=True)
+    synthetic = dataclasses.replace(project, bundle_kinds=frozenset({"synthetic_fixture"}))
     assert build_dist.with_bundle_state("Text. ", synthetic) == (
         "Text. " + build_dist.SYNTHETIC_ONLY_SENTENCE
     )
-    assert build_dist.SYNTHETIC_ONLY_NOTE_KO in build_dist.fill_tokens(
-        template, synthetic, Path("t")
+    assert build_dist.fill_tokens(template, synthetic, Path("t")) == (
+        f"a\n\n{build_dist.SYNTHETIC_ONLY_NOTE_KO}\n\nb {project.version}\n"
     )
+    both = dataclasses.replace(
+        project, bundle_kinds=frozenset({"synthetic_fixture", "baseline_b2_dev"})
+    )
+    assert build_dist.with_bundle_state("Text.", both) == (
+        "Text. " + build_dist.B2_BASELINE_SENTENCE
+    )
+    assert build_dist.B2_BASELINE_NOTE_KO in build_dist.fill_tokens(template, both, Path("t"))
+    # The B2 note speaks of the synthetic example too, so B2 alone has no sentence yet.
+    alone = dataclasses.replace(project, bundle_kinds=frozenset({"baseline_b2_dev"}))
+    with pytest.raises(build_dist.BuildError, match="no description sentence"):
+        build_dist.with_bundle_state("Text.", alone)
 
 
 @pytest.mark.regression
@@ -986,7 +1024,7 @@ def test_regression_skill_description_must_stay_plain_yaml(
     folder = tmp_path / "ringpepcert-contact-report"
     folder.mkdir()
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
-    sentence = build_dist.SYNTHETIC_ONLY_SENTENCE
+    sentence = build_dist.B2_BASELINE_SENTENCE
     assert text.count(sentence) == 1
     (folder / "SKILL.md").write_text(
         text.replace(sentence, "This version ships an example only: no probabilities."),

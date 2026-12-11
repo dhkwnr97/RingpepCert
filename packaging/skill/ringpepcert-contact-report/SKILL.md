@@ -31,7 +31,14 @@ A host may show them with a prefix (in Claude Code:
      `validate_case` again with the answer in the argument that `how_to_answer` names.
      Do not guess chain ids, a case name or a condition. A `declare_condition` question
      asks what was given to the prediction engine; only the user can answer it, and
-     `unknown` is a valid answer.
+     `unknown` is a valid answer. It comes back for a Protenix folder, because the files
+     do not record whether a receptor template was used. Ask the user in plain words, for
+     example: "Did the prediction receive an experimentally determined structure of the
+     receptor, in a peptide-bound (holo) form, as a template?" Pass
+     `holo_receptor_template_given` only when the user says yes. Pass `unknown` when the
+     user says no, gave another kind of template or does not know; the result is then
+     evidence-only. Never pick the condition yourself and do not infer it from file or
+     folder names.
    - `unsupported` with a `case_handle`: tell the user that no probabilities exist for
      this input (the reason is in `warnings`), then continue with `analyze_case` and
      `get_report` and present the result as evidence-only (pose counts and distances).
@@ -53,6 +60,16 @@ Answer in the language the user writes in. Report these items in this order.
    - `header.bundle_kind` is `synthetic_fixture`. Open the answer by saying that the model
      bundle is a synthetic example and that its probabilities are not evidence about any
      real complex. Give `header.bundle_notice`.
+   - `header.bundle_kind` is `baseline_b2_dev`. Open the answer by saying that the
+     probabilities come from the B2 baseline bundle (`header.bundle_id`): the share of the
+     five poses with the pair within 4.5 A, calibrated on the DEV half of the project's
+     benchmark only. Say that it was not evaluated on TEST, that its label basis is
+     provisional (`header.label_basis`), and that it applies only because the user
+     declared the condition `header.condition`. Say also that the benchmark predictions it
+     was calibrated on were given the receptor structure from the same experimental entry
+     as template, so with a template taken from another structure the probabilities are an
+     extrapolation. Give `header.bundle_notice`. It is not a
+     synthetic example and not a final or validated model; do not call it either.
    - `header.bundle_id` is null. Open the answer by saying that the run is evidence-only:
      it has pose counts and distances and no probabilities.
    For any other bundle kind, give the bundle id, the bundle kind and the notice after the

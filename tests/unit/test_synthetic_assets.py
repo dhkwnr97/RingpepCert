@@ -230,15 +230,21 @@ def test_regression_protenix_layout_fixture_is_named_synthetic_in_the_outputs(
                 f"data_{PROTENIX_JOB}_sample_{k}_predicted_by_protenix"
             )
 
-    validation = core.validate_case(str(protenix_copy), settings=settings)
-    assert validation.case_id == PROTENIX_JOB, validation.errors
-    assert validation.engine == "protenix-v2"  # the layout under test is still recognised
-    assert validation.case_handle is not None
-    run = core.analyze_case(validation.case_handle, settings=settings)
-    assert run.run_dir is not None, run.errors
-    for name in ("report.html", "result.json", "summary.json"):
-        text = (Path(run.run_dir) / name).read_text(encoding="utf-8")
-        assert "SYNTHETIC_FIXTURE" in text, name
+    asked = core.validate_case(str(protenix_copy), settings=settings)
+    assert asked.case_id == PROTENIX_JOB, asked.errors
+    assert asked.engine == "protenix-v2"  # the layout under test is still recognised
+    # The built-in B2 bundle covers protenix-v2 under one condition, so the condition is
+    # asked. Both answers lead to a run, and both runs must say "synthetic" in their outputs:
+    # with the B2 answer this fixture gets real B2 probabilities for made-up coordinates.
+    assert [q.id for q in asked.questions] == ["declare_condition"]
+    for condition in ("unknown", "holo_receptor_template_given"):
+        validation = core.validate_case(str(protenix_copy), settings=settings, condition=condition)
+        assert validation.case_handle is not None, validation.errors
+        run = core.analyze_case(validation.case_handle, settings=settings)
+        assert run.run_dir is not None, run.errors
+        for name in ("report.html", "result.json", "summary.json"):
+            text = (Path(run.run_dir) / name).read_text(encoding="utf-8")
+            assert "SYNTHETIC_FIXTURE" in text, (condition, name)
 
 
 @pytest.mark.regression
@@ -323,13 +329,22 @@ def test_regression_edited_bundle_is_refused(tmp_path: Path) -> None:
 
 @pytest.mark.regression
 def test_regression_no_unlabelled_bundle_shipped() -> None:
-    """Until a fitted model is released, every built-in bundle must be a labelled fixture."""
+    """Every built-in bundle carries the kind and label basis that say what its numbers are.
+
+    The built-in folder holds exactly two bundles: the synthetic example (a labelled
+    fixture) and the DEV-calibrated B2 baseline (kind baseline_b2_dev, label basis
+    provisional under amendment A5). Neither may read as a released model. A third file, or
+    one of the two with another label, fails here until this test is changed on purpose.
+    """
     folder = builtin_bundle_dir()
     paths = sorted(folder.glob("*" + BUNDLE_SUFFIX))
-    assert [p.name for p in paths] == [SYNTHETIC_BUNDLE + BUNDLE_SUFFIX]
+    expected = {
+        "b2-dev-protenix-v2-v1": ("baseline_b2_dev", "provisional"),
+        SYNTHETIC_BUNDLE: ("synthetic_fixture", "not_applicable"),
+    }
+    assert [p.name for p in paths] == [name + BUNDLE_SUFFIX for name in sorted(expected)]
     registered = (folder / SUMS_NAME).read_text(encoding="utf-8").split()
     for path in paths:
         bundle, digest = load_bundle(path)  # raises on a broken file instead of skipping it
-        assert bundle.bundle_kind == "synthetic_fixture"
-        assert bundle.label_basis == "not_applicable"
+        assert (bundle.bundle_kind, bundle.label_basis) == expected[bundle.bundle_id]
         assert registered[registered.index(path.name) - 1] == digest

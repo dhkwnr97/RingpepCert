@@ -51,10 +51,13 @@ _HANDLE_RE = re.compile(r"^case_[0-9a-f]{16}$")
 
 # The same sentence as in the package description and the MCP server instructions (the
 # server module is not imported here: only the ``mcp`` command loads the MCP SDK).
-# tests/e2e/test_cli.py ties it to the built-in bundles: it has to go when a fitted bundle ships.
-SYNTHETIC_ONLY_NOTE = (
-    "This version ships a synthetic example bundle only: real predictions get pose-support "
-    "counts and distances, no probabilities."
+# tests/e2e/test_cli.py ties it to the built-in bundles: it has to change when the built-in
+# bundle kinds change.
+BUILT_IN_BUNDLES_NOTE = (
+    "Built-in model bundles: a synthetic example (a worked example, not evidence) and a B2 "
+    "baseline for Protenix-v2 predictions made with the experimental receptor structure as "
+    "template (calibrated on DEV data only, not evaluated on TEST, provisional labels). Other "
+    "inputs get pose-support counts and distances, no probabilities."
 )
 
 app = typer.Typer(
@@ -66,7 +69,7 @@ app = typer.Typer(
         f"{TOOL_NAME}: for five predicted poses of a cyclic peptide-receptor complex, report "
         "per residue pair the pose-support counts and distances and, when an installed model "
         "bundle covers the input, the probability that the contact is seen in the experimental "
-        f"structure. {SYNTHETIC_ONLY_NOTE}"
+        f"structure. {BUILT_IN_BUNDLES_NOTE}"
     ),
 )
 
@@ -285,9 +288,10 @@ _PEPTIDE_HELP = (
 _RECEPTOR_HELP = "Chain id of the receptor; repeat for more chains. Give with --peptide-chain."
 _CASE_HELP = "Case to use when the folder holds more than one (a case id from the question)."
 _CONDITION_HELP = (
-    "What was given to the prediction engine, e.g. holo_receptor_template_given; answers a "
-    "declare_condition question. Used only when case.json declares no condition. 'unknown' "
-    "gives an evidence-only run. The tool never assumes a condition."
+    "What was given to the prediction engine, e.g. holo_receptor_template_given (an "
+    "experimentally determined receptor structure in a peptide-bound form was given as a "
+    "template); answers a declare_condition question. Used only when case.json declares no "
+    "condition. 'unknown' gives an evidence-only run. The tool never assumes a condition."
 )
 _LANG_HELP = "Language of the report text (ko or en)."
 

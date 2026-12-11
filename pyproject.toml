@@ -4,8 +4,8 @@ build-backend = "uv_build"
 
 [project]
 name = "ringpepcert"
-version = "0.1.0"
-description = "Per-contact probabilities that a cyclic peptide-receptor contact predicted by Protenix-v2 is also seen in the experimental structure. This version ships a synthetic example bundle only: real predictions get pose-support counts and distances, no probabilities."
+version = "0.2.0.dev0"
+description = "Per-contact probabilities that a cyclic peptide-receptor contact predicted by Protenix-v2 is also seen in the experimental structure. Built-in model bundles: a synthetic example (a worked example, not evidence) and a B2 baseline for Protenix-v2 predictions made with the experimental receptor structure as template (calibrated on DEV data only, not evaluated on TEST, provisional labels). Other inputs get pose-support counts and distances, no probabilities."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

@@ -25,7 +25,9 @@ from ringpepcert.settings import Settings, builtin_bundle_dir, load_settings
 SYNTHETIC_BUNDLE = "synthetic-fixture-v1"
 PROTENIX = "protenix-v2"
 HOLO = "holo_receptor_template_given"
-# Sentences that must never come back: nothing in this version was calibrated on real data.
+B2_BUNDLE = "b2-dev-protenix-v2-v1"
+# Sentences the tool's own texts never say: whether a probability is calibrated is the
+# statement of a bundle (its notice), not of the tool.
 FORBIDDEN = ("was established", "Calibration was", "calibrated")
 
 
@@ -38,6 +40,18 @@ def make_bundle(folder: Path, bundle_id: str, **changes: Any) -> Path:
     path = folder / f"{bundle_id}.bundle.json"
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
     return path
+
+
+def synthetic_only(folder: Path) -> Path:
+    """A bundle folder that holds the synthetic bundle alone: the bundle set of version 0.1.0.
+
+    Tests of the condition mechanism use it instead of the built-in folder, so that the
+    built-in B2 bundle (engine protenix-v2) does not take part in them.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    name = f"{SYNTHETIC_BUNDLE}.bundle.json"
+    shutil.copyfile(builtin_bundle_dir() / name, folder / name)
+    return folder
 
 
 def settings_with(state_dir: Path, *bundle_dirs: Path, builtin: bool = True) -> Settings:
@@ -54,16 +68,20 @@ def joined(texts: list[str]) -> str:
 
 
 def test_regression_unknown_condition_texts_claim_no_calibration(
-    protenix_copy: Path, settings: Settings
+    protenix_copy: Path, tmp_path: Path
 ) -> None:
-    """rules-3 / interfaces-3: a Protenix folder with the shipped bundle only.
+    """rules-3 / interfaces-3: a Protenix folder when no installed bundle lists protenix-v2.
 
-    Before, every folder without a declared condition got "Calibration was established
-    only for holo_receptor_template_given", although no bundle of this version was fitted
-    to anything. What is true and is said now: the condition is not declared, and no
-    installed bundle covers the engine. The condition question is not asked, because no
-    installed bundle lists engine protenix-v2 (the demo path does not change).
+    The bundle set of version 0.1.0 (the synthetic bundle alone). Before, every folder
+    without a declared condition got "Calibration was established only for
+    holo_receptor_template_given", although no bundle was fitted to anything. What is true
+    and is said now: the condition is not declared, and no installed bundle covers the
+    engine. The condition question is not asked, because no installed bundle lists engine
+    protenix-v2, so no answer could give a probability.
     """
+    settings = settings_with(
+        tmp_path / "state", synthetic_only(tmp_path / "bundles"), builtin=False
+    )
     result = core.validate_case(str(protenix_copy), settings=settings)
     assert result.status == "unsupported"
     assert result.case_handle is not None
@@ -93,6 +111,46 @@ def test_regression_unknown_condition_texts_claim_no_calibration(
     assert "evidence-only" in run.next_step and (run.run_id or "?") in run.next_step
 
 
+def test_shipped_bundles_ask_for_the_condition_of_a_protenix_folder(
+    protenix_copy: Path, settings: Settings
+) -> None:
+    """The shipped state: the built-in B2 bundle covers protenix-v2 under one condition.
+
+    A Protenix folder records no condition, so validation stops with the declare_condition
+    question (options: the B2 condition and ``unknown``, each explained in plain words) and
+    issues no handle. ``holo_receptor_template_given`` makes the B2 bundle the default;
+    ``unknown`` gives the evidence-only path with advice that names the condition.
+    """
+    asked = core.validate_case(str(protenix_copy), settings=settings)
+    assert (asked.status, asked.case_handle, asked.default_bundle) == ("needs_input", None, None)
+    assert (asked.engine, asked.condition) == (PROTENIX, "unknown")
+    (question,) = asked.questions
+    assert (question.id, question.options) == ("declare_condition", [HOLO, "unknown"])
+    assert f"{HOLO} = " in question.text and "as a template" in question.text
+    assert "unknown = " in question.text and "evidence-only" in question.text
+    assert {b.bundle_id: b.compatible for b in asked.bundles} == {
+        B2_BUNDLE: False,
+        SYNTHETIC_BUNDLE: False,
+    }
+    assert "condition" in next(b.why_not or "" for b in asked.bundles if b.bundle_id == B2_BUNDLE)
+    assert any("recorded as unknown" in w for w in asked.warnings)
+    assert any("restricted to a condition" in w for w in asked.warnings)
+    for phrase in FORBIDDEN:
+        assert phrase not in joined(asked.warnings) + question.text + asked.next_step
+
+    holo = core.validate_case(str(protenix_copy), settings=settings, condition=HOLO)
+    assert (holo.status, holo.default_bundle, holo.condition) == ("supported", B2_BUNDLE, HOLO)
+    assert holo.case_handle is not None
+
+    unknown = core.validate_case(str(protenix_copy), settings=settings, condition="unknown")
+    assert (unknown.status, unknown.default_bundle) == ("unsupported", None)
+    assert unknown.case_handle is not None and unknown.case_handle != holo.case_handle
+    assert unknown.next_step.startswith(core.UNSUPPORTED_NEXT_STEP)
+    assert "another condition" in unknown.next_step
+    reason = next(w for w in unknown.warnings if "can score this case" in w)
+    assert B2_BUNDLE in reason and HOLO in reason
+
+
 def test_demo_case_is_supported_without_any_question(cyc8_copy: Path, settings: Settings) -> None:
     """The demo path: case.json declares engine, condition and roles, so nothing is asked."""
     result = core.validate_case(str(cyc8_copy), settings=settings)
@@ -109,9 +167,10 @@ def test_declare_condition_question_and_its_three_answers(
 ) -> None:
     """research-demo-1 and the lead's rule: the condition is asked for, never assumed.
 
-    Installed: the built-in bundle (engine synthetic-fixture) and ``px-holo-v1``, a bundle
-    for engine protenix-v2 restricted to ``holo_receptor_template_given``. The Protenix
-    folder records no condition.
+    Installed: the synthetic bundle (engine synthetic-fixture) and ``px-holo-v1``, a bundle
+    for engine protenix-v2 restricted to ``holo_receptor_template_given``; the built-in B2
+    bundle is left out so that ``px-holo-v1`` is the only bundle for the engine. The
+    Protenix folder records no condition.
 
     * no ``condition``: ``needs_input`` with a ``declare_condition`` question whose options
       are the conditions under which an installed bundle would score the case, plus
@@ -125,7 +184,12 @@ def test_declare_condition_question_and_its_three_answers(
     The three results are three different inputs to analyze_case, so the two handles differ.
     """
     make_bundle(tmp_path / "bundles", "px-holo-v1", engines=[PROTENIX], conditions=[HOLO])
-    settings = settings_with(tmp_path / "state", tmp_path / "bundles")
+    settings = settings_with(
+        tmp_path / "state",
+        synthetic_only(tmp_path / "synthetic"),
+        tmp_path / "bundles",
+        builtin=False,
+    )
 
     asked = core.validate_case(str(protenix_copy), settings=settings)
     assert asked.status == "needs_input"
@@ -190,7 +254,13 @@ def test_condition_is_not_asked_when_no_answer_could_give_a_probability(
         conditions=[HOLO],
         required_inputs=["poses", "full_data_sample_0"],
     )
-    settings = settings_with(tmp_path / "state", tmp_path / "bundles")
+    # Without the built-in B2 bundle, which could score the case under its condition.
+    settings = settings_with(
+        tmp_path / "state",
+        synthetic_only(tmp_path / "synthetic"),
+        tmp_path / "bundles",
+        builtin=False,
+    )
     result = core.validate_case(str(protenix_copy), settings=settings)
     assert (result.status, result.questions) == ("unsupported", [])
     assert result.case_handle is not None
@@ -433,13 +503,18 @@ def test_regression_listing_cases_opens_no_pose_and_a_choice_opens_only_its_case
     assert wrong.errors[0].hint and "exactly as written" in wrong.errors[0].hint
     assert spy.pose_folders(parent) == set()
 
-    chosen = core.validate_case(str(parent), settings=settings, case_choice=options[1])
+    # "unknown" answers the condition question that the built-in B2 bundle would ask.
+    chosen = core.validate_case(
+        str(parent), settings=settings, case_choice=options[1], condition="unknown"
+    )
     assert (chosen.status, chosen.engine) == ("unsupported", PROTENIX)  # the engine was read
     assert chosen.case_handle is not None
     assert spy.pose_folders(parent) == {"second"}
 
     # On a folder with one case a choice that names nothing is reported, not silently dropped.
-    single = core.validate_case(str(parent / "first"), settings=settings, case_choice="third")
+    single = core.validate_case(
+        str(parent / "first"), settings=settings, case_choice="third", condition="unknown"
+    )
     assert single.status == "unsupported"
     assert any("case_choice 'third' was not used" in w for w in single.warnings)
 

@@ -379,15 +379,33 @@ def test_regression_run_log_and_run_json_record_the_bundle_kind(
     )  # ISO-8601 UTC, same format: text order = time order
     assert record["report_lang"] == settings.lang
 
+    # The Protenix layout folder records no condition; "unknown" is the user's answer to the
+    # declare_condition question that the built-in B2 bundle raises, and it leads to the
+    # evidence-only run.
     caplog.clear()
-    handle = core.validate_case(str(protenix_copy), settings=settings).case_handle or ""
-    evidence = core.analyze_case(handle, settings=settings)
+    validation = core.validate_case(str(protenix_copy), settings=settings, condition="unknown")
+    evidence = core.analyze_case(validation.case_handle or "", settings=settings)
     line = next(
         r.getMessage() for r in caplog.records if (evidence.run_id or "?") in r.getMessage()
     )
     assert "evidence-only, no bundle" in line
     record = json.loads(Path(evidence.files["run.json"]).read_text(encoding="utf-8"))
     assert (record["bundle_id"], record["bundle_kind"], record["label_basis"]) == (None, None, None)
+
+    # The answer holo_receptor_template_given selects the built-in B2 baseline bundle.
+    caplog.clear()
+    validation = core.validate_case(
+        str(protenix_copy), settings=settings, condition="holo_receptor_template_given"
+    )
+    b2 = core.analyze_case(validation.case_handle or "", settings=settings)
+    line = next(r.getMessage() for r in caplog.records if (b2.run_id or "?") in r.getMessage())
+    assert "bundle b2-dev-protenix-v2-v1 kind baseline_b2_dev label_basis provisional" in line
+    record = json.loads(Path(b2.files["run.json"]).read_text(encoding="utf-8"))
+    assert (record["bundle_id"], record["bundle_kind"], record["label_basis"]) == (
+        "b2-dev-protenix-v2-v1",
+        "baseline_b2_dev",
+        "provisional",
+    )
 
 
 def test_regression_linker_that_differs_between_poses_is_named_in_the_run(

@@ -660,8 +660,9 @@ def test_script_stops_when_a_fold_trains_on_one_class(
     assert not out.exists()
 
 
+@pytest.mark.parametrize("folds", ["gate-groupkfold", "seeded"])
 def test_script_stores_oof_flags_in_training(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], folds: str
 ) -> None:
     """research-degenerate-1: the out-of-fold flags are stored in the bundle, not only printed.
 
@@ -680,6 +681,8 @@ def test_script_stores_oof_flags_in_training(
 
     The stored calibrator is refitted on all rows and maps score 0 to 0, not to 0.25: the
     out-of-fold number describes the procedure on held-out groups, not that calibrator.
+    Both fold methods give these values, because none of them depends on the assignment;
+    only the seeded method uses the seed for its folds.
     """
     script = _load_script()
     split, _ = _script_inputs(tmp_path, with_test_row=False)
@@ -687,12 +690,13 @@ def test_script_stores_oof_flags_in_training(
     frames = [_pairs(CASES[0]), *[_pairs(case, levels=upper) for case in CASES[1:]]]
     pairs = _write_pairs(tmp_path / "pairs_levels.csv", frames)
     out = tmp_path / "out"
-    assert script.main(_script_args(split, pairs, out)) == 0
+    assert script.main(_script_args(split, pairs, out, "--folds", folds)) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["n_pairs"] == 31 + 5 * 21
     assert report["oof"] == {
+        "method": folds,
         "n_splits": 5,
-        "seed": 20261205,
+        "seed": 20261205 if folds == "seeded" else None,
         "single_class_folds": [],
         "rows_out_of_range": 10,
     }

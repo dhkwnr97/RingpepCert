@@ -1,6 +1,6 @@
 # RingpepCert 로드맵과 결정 기록
 
-2026-12-07 작성, 2026-12-11 갱신(v0.1.0 공개). 이 문서는 사용자가 내린 결정, 기본값으로 둔 항목, 작업 상태, 정지 지점, 알려진 한계를 적는다.
+2026-12-07 작성, 2026-12-11 갱신(v0.1.0 공개), 2026-12-12 갱신(0.2.0.dev0: B2 기준선 번들 내장). 이 문서는 사용자가 내린 결정, 기본값으로 둔 항목, 작업 상태, 정지 지점, 알려진 한계를 적는다.
 
 ## 0. 이 문서와 공개 범위
 
@@ -40,8 +40,9 @@
 | 결과 위치 | `<입력 폴더>/ringpepcert_out/<run_id>/`. 쓸 수 없으면 `<사용자 홈>/RingpepCert/runs/<run_id>/` | `core.py` |
 | 보고서 언어 | 한국어 기본, `--lang en` | `report/` |
 | 역할 추정 | 선언된 공유 결합, 그다음 사슬 길이. 모호하면 되묻는다. 기준값은 `USER DECISION POINT` 구획 | `src/ringpepcert/io/roles.py` |
-| 조건 선언 | 폴더에서 찾은 Protenix 출력의 조건은 `unknown`. 조건을 제한한 번들이 설치돼 있으면 도구가 묻는다(`declare_condition`) | `core.py` |
-| $c^*$ | 4.5 Å. 코드 상수이며 다른 값을 적은 번들은 읽지 않는다 | `src/ringpepcert/names.py` `C_STAR_A` |
+| 조건 선언 | 폴더에서 찾은 Protenix 출력의 조건은 `unknown`. 조건을 제한한 번들이 설치돼 있으면 도구가 묻는다(`declare_condition`). 0.2.0.dev0부터 Protenix 폴더는 이 질문을 받는다 | `core.py` |
+| 조건 질문의 설명 문구 | `holo_receptor_template_given` = 실험으로 정한 수용체 구조(펩타이드 결합형)를 주형으로 준 예측, `unknown` = 그 밖의 경우나 모를 때(근거 전용) | `src/ringpepcert/core.py:97` `CONDITION_MEANINGS` (`USER DECISION POINT`) |
+| B2 번들 빌드 절차 | 게이트와 같은 `GroupKFold(5)`(섞지 않음), 가중치 없는 isotonic, bootstrap 10,000회, seed 20261205 | `scripts/research/build_b2_bundle.py:183-185`(등록값), `:242-249`(`--weighting none`, `--folds gate-groupkfold`) || $c^*$ | 4.5 Å. 코드 상수이며 다른 값을 적은 번들은 읽지 않는다 | `src/ringpepcert/names.py` `C_STAR_A` |
 | 파일 크기 상한 | 포즈 파일 하나 200 MiB | `src/ringpepcert/io/poses.py` `_MAX_POSE_BYTES` |
 | 근접 탐색 | `numpy`만 사용 | `geometry/` |
 | 범위 밖 | GNN, R, 원격 MCP 서버 | — |
@@ -72,9 +73,9 @@
 | R-01 | DEV 강제 적재 함수(`split != "DEV"`이면 중단) | 완료 (`src/ringpepcert/research/splits.py`) |
 | R-02 | 계층 Brier, 짝지은 그룹 bootstrap, 그룹 fold 밖(OOF) isotonic 보정 | 완료 (`research/metrics.py`, `research/calibration.py`) |
 | R-03 | 쌍 단위 표에서 B2 기준선 번들을 만드는 빌더 | 완료 (`research/bundle_builder.py`, `scripts/research/build_b2_bundle.py`) |
-| R-04 | DEV 쌍 단위 표 준비 | 다음 작업. 2026-12-11 로컬 게이트 결과가 복구되었다(HC-01) |
-| R-05 | 참조 구조 라벨 규칙의 재구현 | R-04가 복구된 게이트 결과를 쓰면 B2에는 필요 없다. P3의 특징 표 단계에서 다룬다 |
-| R-06 | B2 기준선 번들 생성·검증·동결과 내장 | R-04 뒤 |
+| R-04 | DEV 쌍 단위 표 준비 | 완료 2026-12-11 (`scripts/research/make_dev_pairs.py`). DEV 143개 사례, 42,619쌍, 55그룹. split 파일에서 DEV로 적힌 사례 파일만 이름으로 연다 |
+| R-05 | 참조 구조 라벨 규칙의 재구현 | B2에는 필요 없음을 확인했다. 도구의 `k_label`과 게이트 값이 DEV 143개 사례의 겹치는 40,763행에서 모두 같다. 라벨 규칙의 재구현은 P3 특징 표 단계에서 다룬다 |
+| R-06 | B2 기준선 번들 생성·검증·동결과 내장 | 완료 2026-12-12. `b2-dev-protenix-v2-v1`(SHA-256 `be3f2eef…`), DEV fold 밖 계층 Brier 0.0681, 게이트 값과 소수 여섯째 자리까지 일치. 0.2.0.dev0에 내장. [모델 카드](model-cards/b2-dev-protenix-v2-v1.md) |
 
 ### 3.3 P3·P4 요약
 
@@ -82,7 +83,7 @@
 
 | 단계 | 한 줄 요약 |
 |---|---|
-| P3-0 | 사전등록 개정 A5 확정 파일과 새 동결 해시 파일 |
+| P3-0 | 사전등록 개정 A5 확정 파일과 새 동결 해시 파일 (완료 2026-12-12, 로컬) |
 | P3-1 | 모델 분석 계획 문서 작성과 동결 |
 | P3-2 | DEV fold 배정표 동결 |
 | P3-3 | DEV 특징 표 생성 |
@@ -118,8 +119,19 @@ P3와 P4에서 지킬 것: 개발 코드는 DEV 행만 읽는다. 결과를 본 
 | MCP SDK는 모르는 인자 이름을 조용히 받는다 | 오타 난 인자가 무시된다 | SDK 동작 |
 | `ResultHeader`에 번들의 엔진·조건·학습 요약 칸이 없다 | 보고서가 "어느 조건에서 보정됐는가"를 번들 안내문으로만 전한다 | 결과 스키마 다음 판 |
 | CSV 셀이 `=`, `+`, `-`, `@`로 시작할 때의 수식 주입 방어가 없다 | 잔기 id가 `사슬:번호:성분` 꼴이라 현재 입력으로는 해당 없음 | 다음 판 |
+| B2의 `p_contact`는 "실험 구조에서 관측되고 라벨을 정할 수 있는 쌍"이라는 조건 아래의 값이다. DEV에서 도구 후보의 10.3%(사례별 최대 83%)는 그 모집단 밖이라 외삽이다 | 번들 안내문은 이 조건을 "observable in an experimental structure"로 줄여 적는다(번들은 동결됨). 완전한 조건은 [모델 카드](model-cards/b2-dev-protenix-v2-v1.md) 2절 | P3의 모집단 결정 |
+| B2의 학습 예측은 같은 실험 entry의 수용체 구조를 주형으로 받았다 | 다른 구조를 주형으로 준 예측의 확률은 외삽이다. 서버 안내와 스킬이 사용자에게 이를 말하게 한다 | P3 이후 |
+| HTML 보고서의 "읽는 법" 문단이 번들별 조건을 적지 않는다 | 조건은 번들 안내문(머리띠, 경고, 해석 줄)과 모델 카드로만 전해진다 | 결과 스키마 다음 판 |
+| `CITATION.cff`는 마지막 릴리스 0.1.0을 적는다 | 0.2.0.dev0 개발판에서는 의도된 상태다. 시험이 `.devN` 판에 한해 허용한다 | 0.2.0 릴리스 때 갱신 |
 
-## 6. 확인된 것과 확인되지 않은 것 (2026-12-11)
+## 6. 확인된 것과 확인되지 않은 것 (2026-12-11, 2026-12-12 보충)
+
+2026-12-12 보충(0.2.0.dev0):
+
+- B2 번들의 수치(fold 밖 계층 Brier 0.068094, pooled 0.054486, 매듭 여섯 개)를 만든 쪽과 다른 검증자가 각자의 코드로 다시 계산했고 모두 같았다. 번들을 만들 때 DEV 사례 파일만 열었다.
+- 실제 DEV 사례 하나를 MCP 경로로 끝까지 돌려 조건 질문 → `holo_receptor_template_given` → 완료, 모든 `p_contact`가 매듭 값과 같음을 확인했다.
+
+2026-12-11 기록:
 
 확인된 것:
 
@@ -133,7 +145,8 @@ P3와 P4에서 지킬 것: 개발 코드는 DEV 행만 읽는다. 결과를 본 
 
 - macOS와 Linux 데스크톱에서의 설치.
 - 서명 없는 실행 파일을 Windows SmartScreen이 막는지.
-- 실제 자료로 적합한 모델 번들(3.2절 R-04–R-06).
+- TEST에서의 성능. B2 기준선과 최종 모델의 TEST 비교는 P4에서 한 번 한다.
+- 0.2.0.dev0의 실기기 설치 시험(사용자 시험은 v0.1.0에서 했다).
 
 ## 7. 하지 않는 일
 

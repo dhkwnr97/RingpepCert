@@ -54,7 +54,11 @@ from .metrics import CASE_COLS, check_labels, hierarchical_weights, hierarchy
 from .splits import SplitFileCheck, SplitTable, case_id, filter_dev
 
 B2_FEATURE = "k_label_frac"
-WEIGHTINGS = ("hierarchical", "uniform")
+# "none": no sample_weight, which is how the registered gate run fitted B2
+# (scripts/gates/g3_headroom.py). "uniform" weights every row 1; scikit-learn substitutes
+# exactly those weights when none are given, so it fits the same calibrator as "none" and
+# is kept for the tables and tests that name it. "hierarchical": 1 / (S * m_g * n_i).
+WEIGHTINGS = ("none", "uniform", "hierarchical")
 # Columns that identify a pair inside its case; the tool's own tables carry them.
 PAIR_COLS: tuple[str, ...] = ("peptide_residue_id", "receptor_residue_id")
 C_STAR_COL = "c_star_A"
@@ -222,7 +226,7 @@ def build_b2_bundle(
     created: str,
     training: Mapping[str, TrainingValue],
     bundle_kind: BundleKind = "baseline_b2_dev",
-    weighting: str = "hierarchical",
+    weighting: str = "none",
     notice: str | None = None,
     split_table: SplitTable,
     split_check: SplitFileCheck | None = None,
@@ -247,9 +251,13 @@ def build_b2_bundle(
     repeated pair row (``check_unique_pairs``), labels of one class only
     (``require_two_classes``).
 
-    ``weighting="hierarchical"`` fits with the weights ``1 / (S * m_g * n_i)`` of the
-    registered Brier score, so each group counts equally (docs/02_gates_statistics_v3.md
-    section 5); ``"uniform"`` weights every row equally. The choice is recorded in
+    ``weighting="none"`` (the default) fits without sample weights, as the registered
+    gate run fitted B2 (``scripts/gates/g3_headroom.py``): the shipped B2 is the baseline
+    that P3/P4 compare against, so it is fitted by the registered procedure.
+    ``"uniform"`` weights every row 1, which scikit-learn treats exactly as no weights.
+    ``"hierarchical"`` fits with the weights ``1 / (S * m_g * n_i)`` of the registered
+    Brier score, so each group counts equally (docs/02_gates_statistics_v3.md section 5,
+    the setting for the P3 model's calibrator, not for B2). The choice is recorded in
     ``training``.
 
     ``training`` is caller-supplied provenance (input hashes, exclusions, evaluation).

@@ -381,32 +381,36 @@ def make_bundle(folder: Path, bundle_id: str, **changes: Any) -> Path:
     return path
 
 
-async def test_regression_texts_claim_no_calibration_and_state_the_synthetic_only_state(
+async def test_regression_texts_claim_no_calibration_and_state_the_built_in_bundles(
     protenix_copy: Path,
 ) -> None:
     """interfaces-3 / rules-3 / rules-4: what the calling model reads before and after a call.
 
     Before: the instructions called p_contact "the calibrated probability", the result
     schema said "Calibrated probability", and every Protenix folder got the warning
-    "Calibration was established only for holo_receptor_template_given". No bundle of this
-    version is fitted to data, so none of the three is true.
+    "Calibration was established only for holo_receptor_template_given". Whether a
+    probability is calibrated is the statement of a bundle, not of the tool, so the tool's
+    own texts still make none of the three claims.
 
-    The sentence about the synthetic example bundle is tied to the built-in bundles: it
-    must be there while every built-in bundle is a synthetic example and must go when a
-    fitted bundle ships (the test then fails until the texts are changed).
+    The sentence about the built-in bundles is tied to their kinds: it names the synthetic
+    example and the DEV-calibrated B2 baseline with its scope and status, and the test fails
+    when the built-in kinds change until the texts are changed.
     """
     built_in = Settings(
         allowed_roots=None, state_dir=Path("unused"), bundle_dirs=(builtin_bundle_dir(),), lang="en"
     )
     kinds = {bundle.bundle_kind for bundle, _digest, _path in list_bundles(built_in)}
+    assert kinds == {"synthetic_fixture", "baseline_b2_dev"}
     async with Client(mcp_server.mcp, raise_exceptions=True) as client:
         instructions = flat(client.instructions or "")
         tools = {tool.name: tool for tool in (await client.list_tools()).tools}
         validation = ValidationResult.model_validate(
             await call(client, "validate_case", path=str(protenix_copy))
         )
-    assert (mcp_server.SYNTHETIC_ONLY_NOTE in instructions) == (kinds == {"synthetic_fixture"})
-    assert "synthetic example bundle only" in mcp_server.SYNTHETIC_ONLY_NOTE
+    assert mcp_server.BUILT_IN_BUNDLES_NOTE in instructions
+    assert "synthetic example bundle only" not in instructions  # the 0.1.0 sentence
+    for phrase in ("B2 baseline", "not evaluated on TEST", "provisional", "Protenix-v2"):
+        assert phrase in mcp_server.BUILT_IN_BUNDLES_NOTE, phrase
     assert "calibrated probability" not in instructions
     assert "probability given by that bundle" in instructions
     p_contact = tools["get_report"].output_schema["$defs"]["ScoredContact"]["properties"][
@@ -415,14 +419,17 @@ async def test_regression_texts_claim_no_calibration_and_state_the_synthetic_onl
     assert "alibrated" not in p_contact["description"]
     assert "bundle_kind" in p_contact["description"]
 
-    assert validation.status == "unsupported"
-    for text in (*validation.warnings, validation.next_step):
+    # The Protenix layout folder records no condition: the built-in B2 bundle makes the
+    # tool ask, and no tool text claims a calibration.
+    assert validation.status == "needs_input"
+    assert [q.id for q in validation.questions] == ["declare_condition"]
+    for text in (*validation.warnings, validation.next_step, validation.questions[0].text):
         assert "was established" not in text
-        assert "Calibration" not in text
+        assert "Calibration" not in text and "calibrated" not in text
 
 
 async def test_regression_instructions_description_next_step_and_skill_agree_on_unsupported(
-    protenix_copy: Path, repo_root: Path
+    tmp_path: Path, repo_root: Path
 ) -> None:
     """interfaces-5: one rule, in four places, for status ``unsupported`` with a case_handle.
 
@@ -432,10 +439,14 @@ async def test_regression_instructions_description_next_step_and_skill_agree_on_
     now reads the same everywhere: say that no probabilities exist for this input, then
     continue with analyze_case and get_report and present the result as evidence-only.
     """
+    # An engine that no installed bundle lists: unsupported with a handle and no question.
+    # (The Protenix layout folder would get the declare_condition question first.)
+    other = write_two_chain_case(tmp_path / "other_engine", engine="other-engine")
+    roles = {"peptide_chains": ["B"], "receptor_chains": ["A"]}
     async with Client(mcp_server.mcp, raise_exceptions=True) as client:
         instructions = client.instructions or ""
         tools = {tool.name: tool for tool in (await client.list_tools()).tools}
-        validation = await call(client, "validate_case", path=str(protenix_copy))
+        validation = await call(client, "validate_case", path=str(other), **roles)
         assert validation["status"] == "unsupported" and validation["case_handle"]
         # Following the rule gives an evidence-only result without a further question.
         run = await call(client, "analyze_case", case_handle=validation["case_handle"])
@@ -471,12 +482,21 @@ async def test_declare_condition_question_is_answered_through_the_condition_argu
     (which records no condition) gets a ``declare_condition`` question and no handle. The
     answer goes into the ``condition`` argument: the bundle's condition gives a scored
     run whose header carries the declared condition; ``unknown`` gives the evidence-only
-    path and is not answered with the same question. The second half shows the demo
-    state: with the built-in bundle only, the question never appears.
+    path and is not answered with the same question. The extra bundle is of kind
+    provisional_dev, so it comes before the built-in B2 baseline (baseline_b2_dev) of the
+    same engine and condition. The second half shows the shipped state: the built-in B2
+    bundle alone raises the same question.
     """
     holo = "holo_receptor_template_given"
     bundles = tmp_path / "bundles"
-    make_bundle(bundles, "px-holo-v1", engines=["protenix-v2"], conditions=[holo])
+    make_bundle(
+        bundles,
+        "px-holo-v1",
+        engines=["protenix-v2"],
+        conditions=[holo],
+        bundle_kind="provisional_dev",
+        label_basis="provisional",
+    )
     monkeypatch.setattr(mcp_server, "_configured", {})
     mcp_server.configure(
         allow_dirs=[str(tmp_path)], state_dir=str(state_dir), bundle_dirs=[str(bundles)], env={}
@@ -512,8 +532,12 @@ async def test_declare_condition_question_is_answered_through_the_condition_argu
     monkeypatch.setattr(mcp_server, "_configured", {})
     mcp_server.configure(allow_dirs=[str(tmp_path)], state_dir=str(state_dir), env={})
     async with Client(mcp_server.mcp, raise_exceptions=True) as client:
-        shipped = await call(client, "validate_case", path=str(protenix_copy))
-    assert (shipped["status"], shipped["questions"]) == ("unsupported", [])
+        shipped = ValidationResult.model_validate(
+            await call(client, "validate_case", path=str(protenix_copy))
+        )
+    assert (shipped.status, shipped.case_handle) == ("needs_input", None)
+    assert [q.id for q in shipped.questions] == ["declare_condition"]
+    assert shipped.questions[0].options == [holo, "unknown"]
 
 
 async def test_regression_run_without_candidates_is_partial_without_a_bundle_and_completed_with_one(

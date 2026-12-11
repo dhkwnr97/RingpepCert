@@ -91,6 +91,19 @@ _UNREADABLE |= {"pose_unreadable", "summary_unreadable"}
 _STORED_UNREADABLE = (OSError, ValueError, RecursionError)
 
 CONDITION_UNKNOWN = "unknown"
+# Plain words for condition names that a shipped bundle lists, so that the declare_condition
+# question can be put to a person as it is. A name without an entry is shown as written.
+# USER DECISION POINT: the wording of what each condition means.
+CONDITION_MEANINGS: dict[str, str] = {
+    "holo_receptor_template_given": (
+        "an experimentally determined structure of the receptor in a peptide-bound (holo) "
+        "form was given to the prediction engine as a template"
+    ),
+    CONDITION_UNKNOWN: (
+        "anything else (for example no template, or a predicted receptor model), or the user "
+        "does not know; the analysis is then evidence-only (no probabilities)"
+    ),
+}
 _MAX_CONDITION_CHARS = 80
 _MAX_REFUSED_WARNINGS = 10  # a folder of broken files must not bury the other warnings
 
@@ -251,14 +264,19 @@ def _helpful_conditions(
 
 
 def _condition_question(engine: str, conditions: list[str]) -> Question:
+    options = [*conditions, CONDITION_UNKNOWN]
+    meanings = "; ".join(
+        f"{name} = {CONDITION_MEANINGS[name]}" for name in options if name in CONDITION_MEANINGS
+    )
     return Question(
         id="declare_condition",
         text=(
             "What was given to the prediction engine for this run? An installed model bundle "
             f"for engine {engine!r} applies only to the condition(s) listed in the options. The "
             "input files do not record the condition and the tool does not assume one."
+            + (f" Options: {meanings}." if meanings else "")
         ),
-        options=[*conditions, CONDITION_UNKNOWN],
+        options=options,
         how_to_answer=(
             "Call validate_case again with the same arguments plus condition set to one of the "
             f"options, exactly as written. With condition={CONDITION_UNKNOWN!r} the analysis is "
@@ -272,7 +290,7 @@ def _condition_notes(condition: str, source: str, installed: Iterable[Bundle]) -
 
     Only facts about this input are stated: that no condition is declared, or who declared
     it. No sentence says for which condition a calibration exists; that is the bundle's
-    statement (its ``conditions`` and ``notice``), and this version ships no fitted bundle.
+    statement (its ``conditions`` and ``notice``), which reaches the user with the run.
     """
     if source == "argument":
         if condition == CONDITION_UNKNOWN:

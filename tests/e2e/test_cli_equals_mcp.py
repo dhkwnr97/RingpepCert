@@ -58,15 +58,31 @@ def without(mapping: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
     return {k: v for k, v in mapping.items() if k not in keys}
 
 
-@pytest.mark.parametrize("example", ["cyc8_copy", "protenix_copy"])
+# The Protenix layout folder records no condition, so it is run with each answer to the
+# declare_condition question: "unknown" (evidence-only) and the condition of the built-in B2
+# baseline bundle (probabilities from that bundle).
+@pytest.mark.parametrize(
+    ("example", "condition"),
+    [
+        ("cyc8_copy", None),
+        ("protenix_copy", "unknown"),
+        ("protenix_copy", "holo_receptor_template_given"),
+    ],
+)
 async def test_cli_and_mcp_give_identical_rows_and_headers(
-    example: str, request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    example: str,
+    condition: str | None,
+    request: pytest.FixtureRequest,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     case_dir: Path = request.getfixturevalue(example)
     state_cli, state_mcp = tmp_path / "state_cli", tmp_path / "state_mcp"
+    cli_condition = () if condition is None else ("--condition", condition)
+    mcp_condition = {} if condition is None else {"condition": condition}
 
     # --- command line
-    cli_validation = cli_json(state_cli, "validate", str(case_dir))
+    cli_validation = cli_json(state_cli, "validate", str(case_dir), *cli_condition)
     cli_run = cli_json(state_cli, "analyze", cli_validation["case_handle"])
     cli_report = cli_json(state_cli, "report", cli_run["run_id"], "--top-n", "25")
 
@@ -74,7 +90,9 @@ async def test_cli_and_mcp_give_identical_rows_and_headers(
     monkeypatch.setattr(mcp_server, "_configured", {})
     mcp_server.configure(allow_dirs=[str(tmp_path)], state_dir=str(state_mcp), lang="en", env={})
     async with Client(mcp_server.mcp, raise_exceptions=True) as client:
-        mcp_validation = await mcp_json(client, "validate_case", path=str(case_dir))
+        mcp_validation = await mcp_json(
+            client, "validate_case", path=str(case_dir), **mcp_condition
+        )
         mcp_run = await mcp_json(client, "analyze_case", case_handle=mcp_validation["case_handle"])
         mcp_report = await mcp_json(client, "get_report", run_id=mcp_run["run_id"], top_n=25)
 

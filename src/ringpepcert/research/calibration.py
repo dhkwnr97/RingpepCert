@@ -12,10 +12,19 @@ receptor family, so a held-out row would still be predicted from its own group. 
 unit is therefore the split group, the unit of independence of the whole evaluation. Each
 row gets exactly one prediction, from a calibrator that saw no row of the row's group.
 
-What the documents leave open: how groups are assigned to the five folds. Here the unique
-group ids, sorted by their text form, are shuffled with ``numpy.random.default_rng(seed)``
-and dealt round-robin, which balances the number of groups per fold (not rows). A frozen
-``fold_manifest.csv`` (P3-2) can be passed instead through ``fold_of_group``.
+How groups are assigned to the five folds. The documents do not say; the registered gate
+run (``scripts/gates/g3_headroom.py``, 2026-12-06) used scikit-learn ``GroupKFold(5)``
+without shuffling, which balances rows per fold and uses no seed. Two assignments are
+available here:
+
+* ``gate_group_kfold``: that assignment, reproduced exactly (the B2 baseline that P3/P4
+  compare against is the gate's, so its folds must be the gate's);
+* ``group_folds``: the unique group ids, sorted by their text form, shuffled with
+  ``numpy.random.default_rng(seed)`` and dealt round-robin, which balances the number of
+  groups per fold (not rows).
+
+Either result, or a frozen ``fold_manifest.csv`` (P3-2), is passed to ``oof_isotonic``
+through ``fold_of_group``; without it ``oof_isotonic`` draws ``group_folds``.
 
 What the out-of-fold score is an estimate of. Let ``A`` be the fitting procedure (weighted
 isotonic regression of the label on the raw score). Row ``j`` of a group in fold ``f`` is
@@ -34,12 +43,14 @@ conditions, the TEST split).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 from sklearn.isotonic import IsotonicRegression
+from sklearn.model_selection import GroupKFold
 
 from ..contracts import IsotonicCalibrator
 from ..predict.score import calibrate
@@ -47,6 +58,7 @@ from .metrics import check_labels, distinct_ids
 from .splits import group_key
 
 EXPORT_TOLERANCE = 1e-12
+_INTEGER = re.compile(r"-?[0-9]+")
 
 
 def _scores(score: object) -> np.ndarray:
@@ -116,6 +128,61 @@ def group_folds(groups: object, *, n_splits: int = 5, seed: int) -> dict[object,
         )
     order = np.random.default_rng(seed).permutation(len(ordered))
     return {ordered[int(g)]: position % n_splits for position, g in enumerate(order)}
+
+
+def gate_group_kfold(groups: object, *, n_splits: int = 5) -> dict[object, int]:
+    """The fold of every group under the registered gate procedure; no seed is involved.
+
+    ``scripts/gates/g3_headroom.py`` (the run that recorded B2 = 0.068094) called
+    ``GroupKFold(n_splits=5).split(x, y, groups=group_id)`` on the rows of the comparison
+    set, with ``group_id`` read by pandas as integers, and held out the ``k``-th test set
+    in fold ``k``. This function makes the same call and returns ``{group: k}``, keyed by
+    the ids as given.
+
+    The algorithm of the non-shuffling ``GroupKFold`` (scikit-learn 1.9.1,
+    ``model_selection/_split.py``; ``shuffle`` exists since 1.6 and defaults to False):
+
+    1. ``unique_groups = numpy.unique(groups)`` (sorted) and ``n_g`` = rows of group ``g``;
+    2. order the groups by ``n_g`` descending: a stable ascending argsort of the counts,
+       reversed, so groups with equal counts come in *descending* order of their id;
+    3. give each group, in that order, to the fold with the fewest rows so far (the
+       lowest fold index on a tie).
+
+    The row order does not matter, only the row count per group and the order of the ids.
+    That order is why the ids are converted to integers first: ``numpy.unique`` sorts text
+    lexicographically (``"10" < "2"``) and integers numerically (``2 < 10``), so two
+    groups of equal size can swap folds when the ids arrive as text, as they do from the
+    split file. Ids that are not integers (after ``splits.group_key``) raise
+    ``ValueError``: the gate had none, and any other order would not be the gate's.
+
+    Example (hand-derived; ``tests/research/test_b2_registered_procedure.py``): groups
+    1..6 with 5, 4, 3, 2, 2, 1 rows and ``n_splits = 3``. Order 1, 2, 3, 5, 4, 6 (4 and 5
+    tie, 5 comes first). Fold totals: 1 -> fold 0 (5, 0, 0); 2 -> 1 (5, 4, 0); 3 -> 2
+    (5, 4, 3); 5 -> 2 (5, 4, 5); 4 -> 1 (5, 6, 5); 6 -> 0 (6, 6, 5, tie of folds 0 and 2
+    goes to 0). Result {1: 0, 2: 1, 3: 2, 4: 1, 5: 2, 6: 0}.
+    """
+    given = pd.Series(groups).to_numpy(dtype=object)
+    if given.size == 0:
+        raise ValueError("no rows")
+    distinct_ids(given, "group id", canonical=group_key)
+    as_int = np.empty(given.size, dtype=np.int64)
+    for i, value in enumerate(given.tolist()):
+        text = group_key(value)
+        if not _INTEGER.fullmatch(text):
+            raise ValueError(
+                f"group id {value!r} is not an integer; the gate's GroupKFold ordered integer "
+                "group ids, and another order of the ids can give other folds"
+            )
+        as_int[i] = int(text)
+    n_groups = np.unique(as_int).size
+    if n_splits < 2 or n_groups < n_splits:
+        raise ValueError(f"{n_groups} group(s) cannot fill {n_splits} folds (n_splits >= 2)")
+    placeholder = np.zeros((given.size, 1))
+    folds: dict[object, int] = {}
+    for k, (_, test) in enumerate(GroupKFold(n_splits=n_splits).split(placeholder, groups=as_int)):
+        for g in set(given[test].tolist()):
+            folds[g] = k
+    return folds
 
 
 @dataclass(frozen=True)

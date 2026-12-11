@@ -27,9 +27,11 @@ python scripts/build_dist.py --update-lock      # server-uv.lock 다시 쓰기
 
 - JSON 틀의 `"version": "0.0.0"`과 스킬의 `version: "0.0.0"`은 자리표시자다. 빌드가 `pyproject.toml`의
   버전으로 바꾼다. README 틀에서는 `{{VERSION}}`을 쓴다.
-- 내장 번들이 전부 합성 예제(`synthetic_fixture`)인 동안 빌드는 manifest, 플러그인, 스킬의 설명 끝에
-  "합성 예제 번들만 들어 있다"는 영어 문장을 붙이고, README 틀의 `{{BUNDLE_NOTE}}`를 같은 뜻의 한국어 문장으로
-  바꾼다. 틀에 이 문장을 직접 적지 않는다. 맞춘 번들이 들어가면 빌드가 문장을 뺀다.
+- 빌드는 내장 번들 종류의 집합에 맞는 영어 문장을 manifest, 플러그인, 스킬의 설명 끝에 붙이고, README 틀
+  세 개(플러그인, Codex, 예제)의 `{{BUNDLE_NOTE}}`를 같은 뜻의 한국어 문장으로 바꾼다. 문장은
+  `scripts/build_dist.py`의 `BUNDLE_STATE_TEXTS`에 있다. 합성 예제만 있으면 "합성 예제 번들만 들어 있다",
+  합성 예제와 B2 기준선 번들(`baseline_b2_dev`)이 있으면 "실제 예측의 확률은 B2 기준선 번들에서만 나온다"와
+  그 범위다(0.2.0.dev0). 틀에 이 문장을 직접 적지 않는다. 문장이 없는 종류 집합이면 빌드가 멈춘다.
 - 스킬의 `description`과 `compatibility`는 따옴표 없는 YAML 값이다. 값 안에 `: `(쌍점과 빈칸)이나 ` #`을 쓰지
   않는다. 빌드가 검사한다.
 - Codex 틀의 경로는 작은따옴표 문자열로 둔다. 큰따옴표 안에서는 Windows 경로의 `\`가 다른 글자로 읽힌다.

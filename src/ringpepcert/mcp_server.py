@@ -44,10 +44,12 @@ SUPPORTED_TRANSPORTS = ("stdio",)
 
 # Said wherever a text is read before the first run (also in the CLI help and in the package
 # description). tests/e2e/test_mcp_inprocess.py ties the sentence to the built-in bundles:
-# it has to go when a fitted bundle ships.
-SYNTHETIC_ONLY_NOTE = (
-    "This version ships a synthetic example bundle only: real predictions get pose-support "
-    "counts and distances, no probabilities."
+# it has to change when the built-in bundle kinds change.
+BUILT_IN_BUNDLES_NOTE = (
+    "Built-in model bundles: a synthetic example (a worked example, not evidence) and a B2 "
+    "baseline for Protenix-v2 predictions made with the experimental receptor structure as "
+    "template (calibrated on DEV data only, not evaluated on TEST, provisional labels). Other "
+    "inputs get pose-support counts and distances, no probabilities."
 )
 
 INSTRUCTIONS = f"""\
@@ -57,7 +59,7 @@ peptide-residue x receptor-residue pair that comes within 8 A in at least one po
 reports the pose-support counts and distances and, when an installed model bundle covers \
 the input, p_contact: the probability given by that bundle that the pair is in contact in \
 the experimental structure. What a p_contact value is worth depends on the bundle \
-(`header.bundle_kind`, `header.bundle_notice`). {SYNTHETIC_ONLY_NOTE} All numbers are \
+(`header.bundle_kind`, `header.bundle_notice`). {BUILT_IN_BUNDLES_NOTE} All numbers are \
 computed by this server from the files.
 
 Call the tools in this order:
@@ -73,6 +75,12 @@ Rules:
 - If validate_case returns status `needs_input`, ask the user the returned question \
 (show its options), then call validate_case again with the answer in the argument named \
 in `how_to_answer`. Do not guess chain ids, a case name or a condition.
+- A `declare_condition` question comes back for a Protenix folder, whose files do not \
+record what was given to the engine. Ask the user whether the prediction received an \
+experimentally determined structure of the receptor, in a peptide-bound (holo) form, as \
+a template. Pass `holo_receptor_template_given` only if the user says so; pass `unknown` \
+if the user says no or does not know. Never choose the condition yourself, and do not \
+infer it from file or folder names.
 - If validate_case returns status `unsupported` with a case_handle, tell the user that \
 no probabilities exist for this input (the reason is in `warnings`), then continue with \
 analyze_case and get_report and present the result as evidence-only.
@@ -86,8 +94,15 @@ contact.
 After get_report, always tell the user:
 - the bundle kind and the bundle notice (`header.bundle_kind`, `header.bundle_notice`). \
 A `synthetic_fixture` bundle is a worked example; its probabilities are not evidence \
-about any real complex. If `header.bundle_id` is null the run is evidence-only: it has \
-pose-support counts and distances but no probabilities;
+about any real complex. A `baseline_b2_dev` bundle is the B2 baseline: its probabilities \
+are calibrated on the project's DEV data only, were not evaluated on TEST and rest on \
+provisional labels (`header.label_basis`), and they hold only for the condition the user \
+declared (`header.condition`). The benchmark predictions it was calibrated on were given \
+the receptor structure from the same experimental entry as template; say that for a \
+template taken from another structure the probabilities are an extrapolation. Never call \
+them validated or final. If \
+`header.bundle_id` is null the run is evidence-only: it has pose-support counts and \
+distances but no probabilities;
 - the top contacts from `scored` with their p_contact, k_label and distances;
 - how many pairs were withheld and why (`header.withheld_count`, \
 `header.withheld_by_reason`);
@@ -221,7 +236,10 @@ def validate_case(
                 "What was given to the prediction engine, as the user states it. Give it only "
                 "to answer a 'declare_condition' question, with one of its options exactly as "
                 "written ('unknown' is a valid answer and gives an evidence-only result). "
-                "Never choose a condition yourself."
+                "'holo_receptor_template_given' means that an experimentally determined "
+                "structure of the receptor in a peptide-bound (holo) form was given to the "
+                "engine as a template; pass it only when the user says so. Never choose a "
+                "condition yourself."
             )
         ),
     ] = None,
