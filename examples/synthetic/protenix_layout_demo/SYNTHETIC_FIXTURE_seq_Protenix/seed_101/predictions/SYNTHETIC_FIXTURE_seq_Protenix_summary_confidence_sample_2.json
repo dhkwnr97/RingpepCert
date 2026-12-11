@@ -1,0 +1,28 @@
+{
+  "note": "synthetic fixture written by scripts/make_synthetic_example.py; not a prediction, not a real structure",
+  "plddt": 82.2143,
+  "ptm": 0.72,
+  "iptm": 0.7,
+  "chain_ptm": [
+    0.72,
+    0.67,
+    0.62,
+    0.57
+  ],
+  "chain_iptm": [
+    0.7,
+    0.7,
+    0.7,
+    0.7
+  ],
+  "chain_plddt": [
+    0.6994,
+    0.8602,
+    0.695,
+    0.715
+  ],
+  "has_clash": false,
+  "disorder": 0.0,
+  "ranking_score": 0.704,
+  "num_recycles": 10
+}

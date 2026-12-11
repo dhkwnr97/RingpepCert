@@ -1,0 +1,12 @@
+# Ruff lint (with fixes) first, then the formatter: the order the Ruff documentation gives
+# for a lint hook that runs with --fix.
+# Local-only research material (not in the public repository; the gate scripts are frozen by
+# SHA-256) is excluded as well, so that a hook run never rewrites it.
+exclude: '^(refgitrepos|data|results|logs|reports|configs|tmp|scripts/gates|scripts/cloud_rcsb)/|^scripts/(s0[^/]*|check_[^/]*|fetch_[^/]*)$|^src/audit_ppikb\.py$'
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format

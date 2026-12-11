@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{ t.title }}: {{ case_id }}</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --fg: #1b1f24; --muted: #57606a; --line: #d0d7de; --head: #f3f5f7;
+  --warn-bg: #fff4d6; --warn-line: #9a6700; --info-bg: #e8f1fb; --info-line: #1f5fa8;
+  --plain-bg: #f3f5f7; --plain-line: #57606a; --bar: #1f5fa8; --bar-bg: #e3e8ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171a; --fg: #e6e8ea; --muted: #9aa4ad; --line: #3a4149; --head: #1e2328;
+    --warn-bg: #3a2e12; --warn-line: #e0a93b; --info-bg: #162838; --info-line: #6aa9e0;
+    --plain-bg: #1e2328; --plain-line: #9aa4ad; --bar: #6aa9e0; --bar-bg: #2a3038;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  font-size: 15px; line-height: 1.55;
+}
+main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 1.45rem; margin: 20px 0 4px; }
+h2 { font-size: 1.1rem; margin: 30px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+p { margin: 6px 0; }
+.muted { color: var(--muted); }
+.banner { border: 2px solid var(--plain-line); border-left-width: 10px; background: var(--plain-bg); padding: 12px 16px; border-radius: 4px; }
+.banner-synthetic { border-color: var(--warn-line); background: var(--warn-bg); }
+.banner-evidence { border-color: var(--info-line); background: var(--info-bg); }
+.banner-title { font-size: 1.15rem; font-weight: 700; margin: 0 0 4px; }
+.note-synthetic { border-left: 6px solid var(--warn-line); background: var(--warn-bg); padding: 6px 10px; font-weight: 600; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+thead th { background: var(--head); white-space: nowrap; }
+table.kv th { background: var(--head); width: 15em; font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.id, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; font-size: 0.9em; overflow-wrap: anywhere; }
+.bar { display: inline-block; width: 60px; height: 8px; margin-left: 8px; background: var(--bar-bg); vertical-align: middle; }
+.bar > span { display: block; height: 100%; background: var(--bar); }
+.code { display: inline-block; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.85em; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; margin: 1px 2px 1px 0; }
+ul { margin: 6px 0; padding-left: 1.3em; }
+li { margin: 4px 0; }
+footer { margin-top: 32px; color: var(--muted); font-size: 0.85rem; }
+@media print {
+  :root {
+    --bg: #ffffff; --fg: #000000; --muted: #333333; --line: #888888; --head: #eeeeee;
+    --warn-bg: #ffffff; --warn-line: #000000; --info-bg: #ffffff; --info-line: #000000;
+    --plain-bg: #ffffff; --plain-line: #000000; --bar: #000000; --bar-bg: #ffffff;
+  }
+  body { font-size: 10pt; }
+  main { max-width: none; padding: 0; }
+  .scroll { overflow: visible; }
+  .bar { display: none; }
+  thead { display: table-header-group; }
+  tr, .banner, li { break-inside: avoid; }
+  h2 { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+<section class="banner banner-{{ banner.kind }}" role="note">
+<p class="banner-title">{{ banner.title }}</p>
+{% for line in banner.lines %}
+<p>{{ line }}</p>
+{% endfor %}
+</section>
+
+<h1>{{ t.title }}</h1>
+<p class="muted mono">{{ case_id }}</p>
+
+<h2>{{ t.section_case }}</h2>
+<div class="scroll">
+<table class="kv">
+<tbody>
+{% for label, value in case_rows %}
+<tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+{% if warnings %}
+<h2>{{ t.section_warnings }}</h2>
+<ul>
+{% for line in warnings %}
+<li>{{ line }}</li>
+{% endfor %}
+</ul>
+{% endif %}
+
+<h2>{{ t.section_scored }}</h2>
+{% if scored_note %}
+<p class="note-synthetic">{{ scored_note }}</p>
+{% endif %}
+{% if scored_rows %}
+<p class="muted">{{ t.scored_order }}</p>
+{% if scored_capped %}
+<p><strong>{{ scored_capped }}</strong></p>
+{% endif %}
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th scope="col" class="num">{{ t.col_rank }}</th>
+<th scope="col">{{ t.col_peptide }}</th>
+<th scope="col">{{ t.col_receptor }}</th>
+<th scope="col" class="num">{{ t.col_p }}</th>
+<th scope="col" class="num">{{ t.col_k_label }}</th>
+<th scope="col" class="num">{{ t.col_k8 }}</th>
+<th scope="col" class="num">{{ t.col_min }}</th>
+<th scope="col" class="num">{{ t.col_median }}</th>
+<th scope="col" class="num">{{ t.col_rank1 }}</th>
+<th scope="col">{{ t.col_flags }}</th>
+</tr>
+</thead>
+<tbody>
+{% for row in scored_rows %}
+<tr>
+<td class="num">{{ loop.index }}</td>
+<td class="id">{{ row.peptide }}</td>
+<td class="id">{{ row.receptor }}</td>
+<td class="num">{{ row.p }}<span class="bar" aria-hidden="true"><span style="width: {{ row.bar }}%"></span></span></td>
+<td class="num">{{ row.k_label }}</td>
+<td class="num">{{ row.k8 }}</td>
+<td class="num">{{ row.min }}</td>
+<td class="num">{{ row.median }}</td>
+<td class="num">{{ row.rank1 }}</td>
+<td>{% for code in row.flags %}<span class="code">{{ code }}</span>{% endfor %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p>{{ t.none_scored }}</p>
+{% endif %}
+
+<h2>{{ t.section_withheld }}</h2>
+{% if withheld_rows %}
+<p class="muted">{{ t.withheld_order }}</p>
+{% if withheld_reason_counts %}
+<p>{{ withheld_reason_counts }}</p>
+{% endif %}
+{% if withheld_capped %}
+<p><strong>{{ withheld_capped }}</strong></p>
+{% endif %}
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th scope="col" class="num">{{ t.col_rank }}</th>
+<th scope="col">{{ t.col_peptide }}</th>
+<th scope="col">{{ t.col_receptor }}</th>
+<th scope="col">{{ t.col_status }}</th>
+<th scope="col">{{ t.col_reasons }}</th>
+<th scope="col" class="num">{{ t.col_k_label }}</th>
+<th scope="col" class="num">{{ t.col_k8 }}</th>
+<th scope="col" class="num">{{ t.col_median }}</th>
+</tr>
+</thead>
+<tbody>
+{% for row in withheld_rows %}
+<tr>
+<td class="num">{{ loop.index }}</td>
+<td class="id">{{ row.peptide }}</td>
+<td class="id">{{ row.receptor }}</td>
+<td>{{ row.status }}</td>
+<td>{% for code in row.reasons %}<span class="code">{{ code }}</span>{% endfor %}</td>
+<td class="num">{{ row.k_label }}</td>
+<td class="num">{{ row.k8 }}</td>
+<td class="num">{{ row.median }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p>{{ t.none_withheld }}</p>
+{% endif %}
+
+<h2>{{ t.section_legend }}</h2>
+{% if legend %}
+<div class="scroll">
+<table>
+<thead>
+<tr><th scope="col">{{ t.col_code }}</th><th scope="col">{{ t.col_meaning }}</th></tr>
+</thead>
+<tbody>
+{% for code, meaning in legend %}
+<tr><td><span class="code">{{ code }}</span></td><td>{{ meaning }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p>{{ t.legend_none }}</p>
+{% endif %}
+
+<h2>{{ t.section_howto }}</h2>
+<ul>
+{% for line in howto %}
+<li>{{ line }}</li>
+{% endfor %}
+</ul>
+
+<h2>{{ t.section_limits }}</h2>
+<ul>
+{% for line in limits %}
+<li>{{ line }}</li>
+{% endfor %}
+</ul>
+
+<h2>{{ t.section_hashes }}</h2>
+{% if bundle_sha256 %}
+<p>{{ t.hash_bundle }}: <span class="mono">{{ bundle_sha256 }}</span></p>
+{% else %}
+<p>{{ t.hash_bundle_none }}</p>
+{% endif %}
+{% if input_hashes %}
+<p>{{ t.hash_inputs }}</p>
+<div class="scroll">
+<table>
+<thead>
+<tr><th scope="col">{{ t.col_file }}</th><th scope="col">{{ t.col_sha256 }}</th></tr>
+</thead>
+<tbody>
+{% for name, digest in input_hashes %}
+<tr><td class="id">{{ name }}</td><td class="id">{{ digest }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p>{{ t.hash_inputs_none }}</p>
+{% endif %}
+
+<footer>{{ footer }}</footer>
+</main>
+</body>
+</html>

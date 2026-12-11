@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-win/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Build outputs
+/dist/
+/build/
+*.mcpb
+/packaging/_staging/
+
+# Tool outputs written next to inputs
+ringpepcert_out/
+
+# Data: raw inputs and derived tables stay out of the repository.
+/data/raw/
+/data/interim/
+/data/processed/
+/results/
+/logs/
+/reports/
+
+# Third-party source trees kept for reading only
+/refgitrepos/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

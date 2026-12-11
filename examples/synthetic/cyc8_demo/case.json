@@ -1,0 +1,48 @@
+{
+  "schema_version": "ringpepcert.case.v1",
+  "case_id": "cyc8_demo",
+  "engine": "synthetic-fixture",
+  "engine_version": null,
+  "condition": "synthetic",
+  "poses": [
+    "pose_0.cif",
+    "pose_1.cif",
+    "pose_2.cif",
+    "pose_3.cif",
+    "pose_4.cif"
+  ],
+  "summaries": [
+    "summary_0.json",
+    "summary_1.json",
+    "summary_2.json",
+    "summary_3.json",
+    "summary_4.json"
+  ],
+  "roles": {
+    "schema_version": "ringpepcert.roles.v1",
+    "peptide_chains": [
+      "H"
+    ],
+    "receptor_chains": [
+      "A"
+    ],
+    "closures": [
+      {
+        "kind": "head_to_tail",
+        "atom_a": {
+          "chain": "H",
+          "seq": 1,
+          "atom": "N",
+          "comp": "ALA"
+        },
+        "atom_b": {
+          "chain": "H",
+          "seq": 8,
+          "atom": "C",
+          "comp": "ALA"
+        }
+      }
+    ],
+    "source": "declared"
+  }
+}

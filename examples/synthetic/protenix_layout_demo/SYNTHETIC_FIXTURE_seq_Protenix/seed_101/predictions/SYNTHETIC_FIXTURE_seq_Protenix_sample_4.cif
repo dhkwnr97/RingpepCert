@@ -1,0 +1,378 @@
+data_SYNTHETIC_FIXTURE_seq_Protenix_sample_4_predicted_by_protenix
+# synthetic fixture written by scripts/make_synthetic_example.py; not a prediction, not a real structure
+_entry.id   SYNTHETIC_FIXTURE_seq_Protenix
+#
+loop_
+_chem_comp.id
+_chem_comp.type
+_chem_comp.mon_nstd_flag
+_chem_comp.name
+_chem_comp.pdbx_synonyms
+_chem_comp.formula
+_chem_comp.formula_weight
+ALA 'L-PEPTIDE LINKING' y ALANINE                         ? 'C3 H7 N O2'   89.093
+CYS 'L-PEPTIDE LINKING' y CYSTEINE                        ? 'C3 H7 N O2 S' 121.158
+GLY 'PEPTIDE LINKING'   y GLYCINE                         ? 'C2 H5 N O2'   75.067
+LIG NON-POLYMER         n 'SYNTHETIC THREE-CARBON LINKER' ? ?              ?
+MLE 'L-PEPTIDE LINKING' n N-METHYLLEUCINE                 ? 'C7 H15 N O2'  145.199
+NH2 NON-POLYMER         n 'AMINO GROUP'                   ? 'H2 N'         16.023
+#
+loop_
+_entity.id
+_entity.pdbx_description
+_entity.type
+1 . polymer
+2 . polymer
+3 . non-polymer
+4 . non-polymer
+#
+loop_
+_entity_poly.entity_id
+_entity_poly.pdbx_strand_id
+_entity_poly.type
+1 H polypeptide(L)
+2 A polypeptide(L)
+#
+loop_
+_entity_poly_seq.entity_id
+_entity_poly_seq.hetero
+_entity_poly_seq.mon_id
+_entity_poly_seq.num
+1 n CYS 1
+1 n ALA 2
+1 n GLY 3
+1 n ALA 4
+1 n MLE 5
+1 n ALA 6
+1 n GLY 7
+1 n ALA 8
+1 n CYS 9
+1 n ALA 10
+2 n GLY 1
+2 n ALA 2
+2 n ALA 3
+2 n GLY 4
+2 n ALA 5
+2 n ALA 6
+2 n ALA 7
+2 n ALA 8
+2 n ALA 9
+2 n ALA 10
+2 n ALA 11
+2 n GLY 12
+2 n GLY 13
+2 n ALA 14
+2 n GLY 15
+2 n GLY 16
+2 n ALA 17
+2 n ALA 18
+2 n ALA 19
+2 n GLY 20
+2 n GLY 21
+2 n ALA 22
+2 n ALA 23
+2 n ALA 24
+2 n GLY 25
+2 n GLY 26
+2 n ALA 27
+2 n ALA 28
+2 n ALA 29
+2 n ALA 30
+2 n ALA 31
+2 n ALA 32
+2 n ALA 33
+2 n ALA 34
+2 n GLY 35
+2 n GLY 36
+2 n ALA 37
+2 n ALA 38
+2 n GLY 39
+2 n GLY 40
+#
+loop_
+_struct_conn.id
+_struct_conn.conn_type_id
+_struct_conn.pdbx_value_order
+_struct_conn.ptnr1_label_asym_id
+_struct_conn.ptnr2_label_asym_id
+_struct_conn.ptnr1_label_comp_id
+_struct_conn.ptnr2_label_comp_id
+_struct_conn.ptnr1_label_seq_id
+_struct_conn.ptnr2_label_seq_id
+_struct_conn.ptnr1_label_atom_id
+_struct_conn.ptnr2_label_atom_id
+_struct_conn.pdbx_ptnr1_PDB_ins_code
+_struct_conn.pdbx_ptnr2_PDB_ins_code
+1 covale sing H H ALA MLE 4  5 C  N  . .
+2 covale sing H H MLE ALA 5  6 C  N  . .
+3 covale sing H B CYS LIG 1  1 SG C1 . .
+4 covale sing H B CYS LIG 9  1 SG C3 . .
+5 covale sing H C ALA NH2 10 1 C  N  . .
+#
+loop_
+_atom_site.group_PDB
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_alt_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.label_entity_id
+_atom_site.label_seq_id
+_atom_site.pdbx_PDB_ins_code
+_atom_site.auth_seq_id
+_atom_site.auth_comp_id
+_atom_site.auth_asym_id
+_atom_site.auth_atom_id
+_atom_site.B_iso_or_equiv
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.pdbx_PDB_model_num
+_atom_site.id
+_atom_site.occupancy
+ATOM   N N   . CYS H 1 1  . 1  CYS H N   63.00 0.112  -0.438 5.606   1 1   1.0
+ATOM   C CA  . CYS H 1 1  . 1  CYS H CA  64.00 1.190  -0.808 6.519   1 2   1.0
+ATOM   C C   . CYS H 1 1  . 1  CYS H C   65.00 2.638  -0.725 6.974   1 3   1.0
+ATOM   O O   . CYS H 1 1  . 1  CYS H O   66.00 3.042  -1.344 7.957   1 4   1.0
+ATOM   C CB  . CYS H 1 1  . 1  CYS H CB  67.00 0.583  0.527  6.958   1 5   1.0
+ATOM   S SG  . CYS H 1 1  . 1  CYS H SG  68.00 -0.443 1.657  5.985   1 6   1.0
+ATOM   N N   . ALA H 1 2  . 2  ALA H N   62.50 3.446  0.051  6.257   1 7   1.0
+ATOM   C CA  . ALA H 1 2  . 2  ALA H CA  63.50 4.854  0.193  6.617   1 8   1.0
+ATOM   C C   . ALA H 1 2  . 2  ALA H C   64.50 6.237  0.777  6.380   1 9   1.0
+ATOM   O O   . ALA H 1 2  . 2  ALA H O   65.50 7.187  0.504  7.113   1 10  1.0
+ATOM   C CB  . ALA H 1 2  . 2  ALA H CB  66.50 5.451  -1.084 7.212   1 11  1.0
+ATOM   N N   . GLY H 1 3  . 3  GLY H N   67.50 6.371  1.596  5.341   1 12  1.0
+ATOM   C CA  . GLY H 1 3  . 3  GLY H CA  62.00 7.662  2.205  5.033   1 13  1.0
+ATOM   C C   . GLY H 1 3  . 3  GLY H C   63.00 8.541  3.104  4.179   1 14  1.0
+ATOM   O O   . GLY H 1 3  . 3  GLY H O   64.00 9.735  3.266  4.430   1 15  1.0
+ATOM   N N   . ALA H 1 4  . 4  ALA H N   65.00 7.957  3.708  3.148   1 16  1.0
+ATOM   C CA  . ALA H 1 4  . 4  ALA H CA  66.00 8.721  4.590  2.271   1 17  1.0
+ATOM   C C   . ALA H 1 4  . 4  ALA H C   67.00 8.817  5.519  1.072   1 18  1.0
+ATOM   O O   . ALA H 1 4  . 4  ALA H O   68.00 9.876  6.063  0.760   1 19  1.0
+ATOM   C CB  . ALA H 1 4  . 4  ALA H CB  62.50 10.174 4.145  2.093   1 20  1.0
+ATOM   N N   . MLE H 1 5  . 5  MLE H N   63.50 7.701  5.715  0.375   1 21  1.0
+ATOM   C CN  . MLE H 1 5  . 5  MLE H CN  64.50 6.469  5.047  0.783   1 22  1.0
+ATOM   C CA  . MLE H 1 5  . 5  MLE H CA  65.50 7.696  6.591  -0.793  1 23  1.0
+ATOM   C CB  . MLE H 1 5  . 5  MLE H CB  66.50 9.028  7.251  -1.152  1 24  1.0
+ATOM   C CG  . MLE H 1 5  . 5  MLE H CG  67.50 9.270  8.721  -0.802  1 25  1.0
+ATOM   C CD1 . MLE H 1 5  . 5  MLE H CD1 62.00 10.668 8.638  -1.418  1 26  1.0
+ATOM   C CD2 . MLE H 1 5  . 5  MLE H CD2 63.00 9.241  8.896  0.718   1 27  1.0
+ATOM   C C   . MLE H 1 5  . 5  MLE H C   64.00 6.978  7.255  -1.957  1 28  1.0
+ATOM   O O   . MLE H 1 5  . 5  MLE H O   65.00 7.566  8.008  -2.731  1 29  1.0
+ATOM   N N   . ALA H 1 6  . 6  ALA H N   66.00 5.685  6.981  -2.097  1 30  1.0
+ATOM   C CA  . ALA H 1 6  . 6  ALA H CA  67.00 4.911  7.571  -3.186  1 31  1.0
+ATOM   C C   . ALA H 1 6  . 6  ALA H C   68.00 3.608  7.760  -3.945  1 32  1.0
+ATOM   O O   . ALA H 1 6  . 6  ALA H O   62.50 3.538  8.484  -4.937  1 33  1.0
+ATOM   C CB  . ALA H 1 6  . 6  ALA H CB  63.50 5.730  7.766  -4.463  1 34  1.0
+ATOM   N N   . GLY H 1 7  . 7  GLY H N   64.50 2.547  7.103  -3.485  1 35  1.0
+ATOM   C CA  . GLY H 1 7  . 7  GLY H CA  65.50 1.252  7.221  -4.148  1 36  1.0
+ATOM   C C   . GLY H 1 7  . 7  GLY H C   66.50 -0.224 6.874  -4.261  1 37  1.0
+ATOM   O O   . GLY H 1 7  . 7  GLY H O   67.50 -0.929 7.339  -5.155  1 38  1.0
+ATOM   N N   . ALA H 1 8  . 8  ALA H N   62.00 -0.715 6.043  -3.346  1 39  1.0
+ATOM   C CA  . ALA H 1 8  . 8  ALA H CA  63.00 -2.121 5.651  -3.373  1 40  1.0
+ATOM   C C   . ALA H 1 8  . 8  ALA H C   64.00 -3.300 4.878  -2.805  1 41  1.0
+ATOM   O O   . ALA H 1 8  . 8  ALA H O   65.00 -4.417 4.936  -3.318  1 42  1.0
+ATOM   C CB  . ALA H 1 8  . 8  ALA H CB  66.00 -2.684 5.546  -4.792  1 43  1.0
+ATOM   N N   . CYS H 1 9  . 9  CYS H N   67.00 -3.065 4.137  -1.726  1 44  1.0
+ATOM   C CA  . CYS H 1 9  . 9  CYS H CA  68.00 -4.136 3.360  -1.109  1 45  1.0
+ATOM   C C   . CYS H 1 9  . 9  CYS H C   62.50 -4.645 2.407  -0.039  1 46  1.0
+ATOM   O O   . CYS H 1 9  . 9  CYS H O   63.50 -5.818 2.039  -0.007  1 47  1.0
+ATOM   C CB  . CYS H 1 9  . 9  CYS H CB  64.50 -4.184 4.258  0.129   1 48  1.0
+ATOM   S SG  . CYS H 1 9  . 9  CYS H SG  65.50 -3.407 3.976  1.739   1 49  1.0
+ATOM   N N   . ALA H 1 10 . 10 ALA H N   66.50 -3.759 1.991  0.861   1 50  1.0
+ATOM   C CA  . ALA H 1 10 . 10 ALA H CA  67.50 -4.154 1.074  1.927   1 51  1.0
+ATOM   C C   . ALA H 1 10 . 10 ALA H C   62.00 -3.830 0.244  3.159   1 52  1.0
+ATOM   O O   . ALA H 1 10 . 10 ALA H O   63.00 -4.688 -0.432 3.725   1 53  1.0
+ATOM   C CB  . ALA H 1 10 . 10 ALA H CB  64.00 -5.232 0.080  1.491   1 54  1.0
+ATOM   N N   . GLY A 2 1  . 1  GLY A N   81.00 -8.953 4.674  -12.839 1 55  1.0
+ATOM   C CA  . GLY A 2 1  . 1  GLY A CA  82.00 -8.423 3.850  -11.757 1 56  1.0
+ATOM   C C   . GLY A 2 1  . 1  GLY A C   83.00 -7.782 3.034  -10.645 1 57  1.0
+ATOM   O O   . GLY A 2 1  . 1  GLY A O   84.00 -6.592 3.195  -10.382 1 58  1.0
+ATOM   N N   . ALA A 2 2  . 2  ALA A N   78.50 -8.495 2.149  -9.954  1 59  1.0
+ATOM   C CA  . ALA A 2 2  . 2  ALA A CA  79.50 -7.965 1.325  -8.873  1 60  1.0
+ATOM   C C   . ALA A 2 2  . 2  ALA A C   80.50 -7.325 0.525  -7.749  1 61  1.0
+ATOM   O O   . ALA A 2 2  . 2  ALA A O   81.50 -6.135 0.686  -7.482  1 62  1.0
+ATOM   C CB  . ALA A 2 2  . 2  ALA A CB  82.50 -8.456 2.528  -8.066  1 63  1.0
+ATOM   N N   . ALA A 2 3  . 3  ALA A N   83.50 -8.049 -0.348 -7.055  1 64  1.0
+ATOM   C CA  . ALA A 2 3  . 3  ALA A CA  78.00 -7.520 -1.158 -5.962  1 65  1.0
+ATOM   C C   . ALA A 2 3  . 3  ALA A C   79.00 -6.911 -1.787 -4.719  1 66  1.0
+ATOM   O O   . ALA A 2 3  . 3  ALA A O   80.00 -5.732 -1.609 -4.418  1 67  1.0
+ATOM   C CB  . ALA A 2 3  . 3  ALA A CB  81.00 -8.047 0.037  -5.164  1 68  1.0
+ATOM   N N   . GLY A 2 4  . 4  GLY A N   82.00 -7.715 -2.540 -3.974  1 69  1.0
+ATOM   C CA  . GLY A 2 4  . 4  GLY A CA  83.00 -7.220 -3.186 -2.762  1 70  1.0
+ATOM   C C   . GLY A 2 4  . 4  GLY A C   84.00 -6.622 -3.781 -1.497  1 71  1.0
+ATOM   O O   . GLY A 2 4  . 4  GLY A O   78.50 -5.445 -3.597 -1.192  1 72  1.0
+ATOM   N N   . ALA A 2 5  . 5  ALA A N   79.50 -7.434 -4.510 -0.736  1 73  1.0
+ATOM   C CA  . ALA A 2 5  . 5  ALA A CA  80.50 -6.950 -5.122 0.498   1 74  1.0
+ATOM   C C   . ALA A 2 5  . 5  ALA A C   81.50 -6.437 -5.531 1.869   1 75  1.0
+ATOM   O O   . ALA A 2 5  . 5  ALA A O   82.50 -5.267 -5.305 2.176   1 76  1.0
+ATOM   C CB  . ALA A 2 5  . 5  ALA A CB  83.50 -7.427 -3.928 1.327   1 77  1.0
+ATOM   N N   . ALA A 2 6  . 6  ALA A N   78.00 -7.244 -6.131 2.739   1 78  1.0
+ATOM   C CA  . ALA A 2 6  . 6  ALA A CA  79.00 -6.838 -6.558 4.074   1 79  1.0
+ATOM   C C   . ALA A 2 6  . 6  ALA A C   80.00 -6.330 -6.960 5.449   1 80  1.0
+ATOM   O O   . ALA A 2 6  . 6  ALA A O   81.00 -5.160 -6.732 5.756   1 81  1.0
+ATOM   C CB  . ALA A 2 6  . 6  ALA A CB  82.00 -7.323 -5.354 4.885   1 82  1.0
+ATOM   N N   . ALA A 2 7  . 7  ALA A N   83.00 -7.135 -7.554 6.325   1 83  1.0
+ATOM   C CA  . ALA A 2 7  . 7  ALA A CA  84.00 -6.733 -7.974 7.665   1 84  1.0
+ATOM   C C   . ALA A 2 7  . 7  ALA A C   78.50 -6.157 -8.467 8.982   1 85  1.0
+ATOM   O O   . ALA A 2 7  . 7  ALA A O   79.50 -6.743 -9.310 9.659   1 86  1.0
+ATOM   C CB  . ALA A 2 7  . 7  ALA A CB  80.50 -7.245 -6.775 8.466   1 87  1.0
+ATOM   N N   . ALA A 2 8  . 8  ALA A N   81.50 -4.995 -7.953 9.374   1 88  1.0
+ATOM   C CA  . ALA A 2 8  . 8  ALA A CA  82.50 -4.363 -8.365 10.624  1 89  1.0
+ATOM   C C   . ALA A 2 8  . 8  ALA A C   83.50 -3.145 -8.158 9.740   1 90  1.0
+ATOM   O O   . ALA A 2 8  . 8  ALA A O   78.00 -2.098 -8.662 10.143  1 91  1.0
+ATOM   C CB  . ALA A 2 8  . 8  ALA A CB  79.00 -4.823 -8.076 12.055  1 92  1.0
+ATOM   N N   . ALA A 2 9  . 9  ALA A N   80.00 -3.064 -7.502 8.586   1 93  1.0
+ATOM   C CA  . ALA A 2 9  . 9  ALA A CA  81.00 -1.943 -7.259 7.683   1 94  1.0
+ATOM   C C   . ALA A 2 9  . 9  ALA A C   82.00 -1.512 -6.660 6.354   1 95  1.0
+ATOM   O O   . ALA A 2 9  . 9  ALA A O   83.00 -0.351 -6.272 6.233   1 96  1.0
+ATOM   C CB  . ALA A 2 9  . 9  ALA A CB  84.00 -1.597 -6.358 8.871   1 97  1.0
+ATOM   N N   . ALA A 2 10 . 10 ALA A N   78.50 -2.334 -6.535 5.317   1 98  1.0
+ATOM   C CA  . ALA A 2 10 . 10 ALA A CA  79.50 -2.006 -5.974 4.010   1 99  1.0
+ATOM   C C   . ALA A 2 10 . 10 ALA A C   80.50 -1.580 -5.269 2.732   1 100 1.0
+ATOM   O O   . ALA A 2 10 . 10 ALA A O   81.50 -0.427 -4.860 2.602   1 101 1.0
+ATOM   C CB  . ALA A 2 10 . 10 ALA A CB  82.50 -2.527 -4.757 4.777   1 102 1.0
+ATOM   N N   . ALA A 2 11 . 11 ALA A N   83.50 -2.469 -5.101 1.758   1 103 1.0
+ATOM   C CA  . ALA A 2 11 . 11 ALA A CA  78.00 -2.150 -4.436 0.498   1 104 1.0
+ATOM   C C   . ALA A 2 11 . 11 ALA A C   79.00 -1.739 -3.638 -0.729  1 105 1.0
+ATOM   O O   . ALA A 2 11 . 11 ALA A O   80.00 -0.593 -3.210 -0.860  1 106 1.0
+ATOM   C CB  . ALA A 2 11 . 11 ALA A CB  81.00 -2.662 -3.211 1.258   1 107 1.0
+ATOM   N N   . GLY A 2 12 . 12 GLY A N   82.00 -2.669 -3.422 -1.655  1 108 1.0
+ATOM   C CA  . GLY A 2 12 . 12 GLY A CA  83.00 -2.367 -2.667 -2.867  1 109 1.0
+ATOM   C C   . GLY A 2 12 . 12 GLY A C   84.00 -1.992 -1.748 -4.018  1 110 1.0
+ATOM   O O   . GLY A 2 12 . 12 GLY A O   78.50 -0.854 -1.298 -4.138  1 111 1.0
+ATOM   N N   . GLY A 2 13 . 13 GLY A N   79.50 -2.952 -1.452 -4.890  1 112 1.0
+ATOM   C CA  . GLY A 2 13 . 13 GLY A CA  80.50 -2.687 -0.577 -6.028  1 113 1.0
+ATOM   C C   . GLY A 2 13 . 13 GLY A C   81.50 -2.365 0.454  -7.098  1 114 1.0
+ATOM   O O   . GLY A 2 13 . 13 GLY A O   82.50 -1.230 0.918  -7.193  1 115 1.0
+ATOM   N N   . ALA A 2 14 . 14 ALA A N   83.50 -3.325 0.850  -7.929  1 116 1.0
+ATOM   C CA  . ALA A 2 14 . 14 ALA A CA  78.00 -3.109 1.834  -8.985  1 117 1.0
+ATOM   C C   . ALA A 2 14 . 14 ALA A C   79.00 -2.838 2.941  -9.991  1 118 1.0
+ATOM   O O   . ALA A 2 14 . 14 ALA A O   80.00 -1.702 3.407  -10.063 1 119 1.0
+ATOM   C CB  . ALA A 2 14 . 14 ALA A CB  81.00 -3.582 3.081  -8.236  1 120 1.0
+ATOM   N N   . GLY A 2 15 . 15 GLY A N   82.00 -3.778 3.427  -10.797 1 121 1.0
+ATOM   C CA  . GLY A 2 15 . 15 GLY A CA  83.00 -3.607 4.485  -11.789 1 122 1.0
+ATOM   C C   . GLY A 2 15 . 15 GLY A C   84.00 -3.237 5.489  -12.869 1 123 1.0
+ATOM   O O   . GLY A 2 15 . 15 GLY A O   78.50 -3.948 5.627  -13.863 1 124 1.0
+ATOM   N N   . GLY A 2 16 . 16 GLY A N   79.50 -2.133 6.215  -12.721 1 125 1.0
+ATOM   C CA  . GLY A 2 16 . 16 GLY A CA  80.50 -1.699 7.203  -13.705 1 126 1.0
+ATOM   C C   . GLY A 2 16 . 16 GLY A C   81.50 -0.338 6.734  -13.215 1 127 1.0
+ATOM   O O   . GLY A 2 16 . 16 GLY A O   82.50 0.660  7.004  -13.882 1 128 1.0
+ATOM   N N   . ALA A 2 17 . 17 ALA A N   83.50 -0.193 6.043  -12.089 1 129 1.0
+ATOM   C CA  . ALA A 2 17 . 17 ALA A CA  78.00 1.071  5.554  -11.545 1 130 1.0
+ATOM   C C   . ALA A 2 17 . 17 ALA A C   79.00 1.707  4.642  -10.508 1 131 1.0
+ATOM   O O   . ALA A 2 17 . 17 ALA A O   80.00 2.902  4.807  -10.273 1 132 1.0
+ATOM   C CB  . ALA A 2 17 . 17 ALA A CB  81.00 1.329  7.035  -11.258 1 133 1.0
+ATOM   N N   . ALA A 2 18 . 18 ALA A N   82.00 1.081  3.681  -9.834  1 134 1.0
+ATOM   C CA  . ALA A 2 18 . 18 ALA A CA  83.00 1.613  2.766  -8.828  1 135 1.0
+ATOM   C C   . ALA A 2 18 . 18 ALA A C   84.00 2.250  1.994  -7.685  1 136 1.0
+ATOM   O O   . ALA A 2 18 . 18 ALA A O   78.50 3.438  2.156  -7.410  1 137 1.0
+ATOM   C CB  . ALA A 2 18 . 18 ALA A CB  79.50 1.072  3.964  -8.045  1 138 1.0
+ATOM   N N   . ALA A 2 19 . 19 ALA A N   80.50 1.508  1.141  -6.984  1 139 1.0
+ATOM   C CA  . ALA A 2 19 . 19 ALA A CA  81.50 2.034  0.357  -5.870  1 140 1.0
+ATOM   C C   . ALA A 2 19 . 19 ALA A C   82.50 2.644  -0.277 -4.631  1 141 1.0
+ATOM   O O   . ALA A 2 19 . 19 ALA A O   83.50 3.824  -0.099 -4.330  1 142 1.0
+ATOM   C CB  . ALA A 2 19 . 19 ALA A CB  78.00 1.517  1.553  -5.068  1 143 1.0
+ATOM   N N   . GLY A 2 20 . 20 GLY A N   79.00 1.841  -1.032 -3.886  1 144 1.0
+ATOM   C CA  . GLY A 2 20 . 20 GLY A CA  80.00 2.337  -1.682 -2.677  1 145 1.0
+ATOM   C C   . GLY A 2 20 . 20 GLY A C   81.00 2.923  -2.242 -1.391  1 146 1.0
+ATOM   O O   . GLY A 2 20 . 20 GLY A O   82.00 4.098  -2.051 -1.083  1 147 1.0
+ATOM   N N   . GLY A 2 21 . 21 GLY A N   83.00 2.106  -2.948 -0.614  1 148 1.0
+ATOM   C CA  . GLY A 2 21 . 21 GLY A CA  84.00 2.578  -3.525 0.641   1 149 1.0
+ATOM   C C   . GLY A 2 21 . 21 GLY A C   78.50 3.096  -3.942 2.008   1 150 1.0
+ATOM   O O   . GLY A 2 21 . 21 GLY A O   79.50 4.266  -3.719 2.315   1 151 1.0
+ATOM   N N   . ALA A 2 22 . 22 ALA A N   80.50 2.287  -4.549 2.872   1 152 1.0
+ATOM   C CA  . ALA A 2 22 . 22 ALA A CA  81.50 2.697  -4.984 4.204   1 153 1.0
+ATOM   C C   . ALA A 2 22 . 22 ALA A C   82.50 3.187  -5.355 5.594   1 154 1.0
+ATOM   O O   . ALA A 2 22 . 22 ALA A O   83.50 4.355  -5.120 5.896   1 155 1.0
+ATOM   C CB  . ALA A 2 22 . 22 ALA A CB  78.00 2.221  -3.780 5.020   1 156 1.0
+ATOM   N N   . ALA A 2 23 . 23 ALA A N   79.00 2.391  -5.927 6.493   1 157 1.0
+ATOM   C CA  . ALA A 2 23 . 23 ALA A CA  80.00 2.776  -6.317 7.846   1 158 1.0
+ATOM   C C   . ALA A 2 23 . 23 ALA A C   81.00 3.359  -6.738 9.185   1 159 1.0
+ATOM   O O   . ALA A 2 23 . 23 ALA A O   82.00 2.815  -7.635 9.828   1 160 1.0
+ATOM   C CB  . ALA A 2 23 . 23 ALA A CB  83.00 2.233  -5.136 8.654   1 161 1.0
+ATOM   N N   . ALA A 2 24 . 24 ALA A N   84.00 4.448  -6.151 9.671   1 162 1.0
+ATOM   C CA  . ALA A 2 24 . 24 ALA A CA  78.50 5.076  -6.490 10.945  1 163 1.0
+ATOM   C C   . ALA A 2 24 . 24 ALA A C   79.50 6.332  -5.988 10.252  1 164 1.0
+ATOM   O O   . ALA A 2 24 . 24 ALA A O   80.50 7.453  -6.202 10.711  1 165 1.0
+ATOM   C CB  . ALA A 2 24 . 24 ALA A CB  81.50 4.569  -6.295 12.375  1 166 1.0
+ATOM   N N   . GLY A 2 25 . 25 GLY A N   82.50 6.159  -5.305 9.123   1 167 1.0
+ATOM   C CA  . GLY A 2 25 . 25 GLY A CA  83.50 7.306  -4.783 8.386   1 168 1.0
+ATOM   C C   . GLY A 2 25 . 25 GLY A C   78.00 7.737  -4.181 7.059   1 169 1.0
+ATOM   O O   . GLY A 2 25 . 25 GLY A O   79.00 8.898  -3.793 6.937   1 170 1.0
+ATOM   N N   . GLY A 2 26 . 26 GLY A N   80.00 6.912  -4.055 6.023   1 171 1.0
+ATOM   C CA  . GLY A 2 26 . 26 GLY A CA  81.00 7.240  -3.491 4.717   1 172 1.0
+ATOM   C C   . GLY A 2 26 . 26 GLY A C   82.00 7.671  -2.848 3.409   1 173 1.0
+ATOM   O O   . GLY A 2 26 . 26 GLY A O   83.00 8.829  -2.452 3.283   1 174 1.0
+ATOM   N N   . ALA A 2 27 . 27 ALA A N   84.00 6.818  -2.707 2.398   1 175 1.0
+ATOM   C CA  . ALA A 2 27 . 27 ALA A CA  78.50 7.144  -2.103 1.109   1 176 1.0
+ATOM   C C   . ALA A 2 27 . 27 ALA A C   79.50 7.537  -1.236 -0.075  1 177 1.0
+ATOM   O O   . ALA A 2 27 . 27 ALA A O   80.50 8.678  -0.794 -0.201  1 178 1.0
+ATOM   C CB  . ALA A 2 27 . 27 ALA A CB  81.50 6.602  -0.893 1.873   1 179 1.0
+ATOM   N N   . ALA A 2 28 . 28 ALA A N   82.50 6.586  -0.977 -0.969  1 180 1.0
+ATOM   C CA  . ALA A 2 28 . 28 ALA A CA  83.50 6.869  -0.153 -2.140  1 181 1.0
+ATOM   C C   . ALA A 2 28 . 28 ALA A C   78.00 7.259  0.724  -3.319  1 182 1.0
+ATOM   O O   . ALA A 2 28 . 28 ALA A O   79.00 8.400  1.167  -3.444  1 183 1.0
+ATOM   C CB  . ALA A 2 28 . 28 ALA A CB  80.00 6.373  1.081  -1.384  1 184 1.0
+ATOM   N N   . ALA A 2 29 . 29 ALA A N   81.00 6.306  0.988  -4.209  1 185 1.0
+ATOM   C CA  . ALA A 2 29 . 29 ALA A CA  82.00 6.586  1.822  -5.375  1 186 1.0
+ATOM   C C   . ALA A 2 29 . 29 ALA A C   83.00 6.887  2.887  -6.416  1 187 1.0
+ATOM   O O   . ALA A 2 29 . 29 ALA A O   84.00 8.022  3.352  -6.502  1 188 1.0
+ATOM   C CB  . ALA A 2 29 . 29 ALA A CB  78.50 6.102  3.071  -4.635  1 189 1.0
+ATOM   N N   . ALA A 2 30 . 30 ALA A N   79.50 5.933  3.320  -7.236  1 190 1.0
+ATOM   C CA  . ALA A 2 30 . 30 ALA A CA  80.50 6.131  4.338  -8.265  1 191 1.0
+ATOM   C C   . ALA A 2 30 . 30 ALA A C   81.50 6.422  5.418  -9.294  1 192 1.0
+ATOM   O O   . ALA A 2 30 . 30 ALA A O   82.50 7.557  5.883  -9.375  1 193 1.0
+ATOM   C CB  . ALA A 2 30 . 30 ALA A CB  83.50 5.645  5.574  -7.506  1 194 1.0
+ATOM   N N   . ALA A 2 31 . 31 ALA A N   78.00 5.472  5.869  -10.109 1 195 1.0
+ATOM   C CA  . ALA A 2 31 . 31 ALA A CA  79.00 5.661  6.900  -11.125 1 196 1.0
+ATOM   C C   . ALA A 2 31 . 31 ALA A C   80.00 6.073  8.062  -12.015 1 197 1.0
+ATOM   O O   . ALA A 2 31 . 31 ALA A O   81.00 5.479  8.084  -13.092 1 198 1.0
+ATOM   C CB  . ALA A 2 31 . 31 ALA A CB  82.00 5.015  8.121  -10.466 1 199 1.0
+ATOM   N N   . ALA A 2 32 . 32 ALA A N   83.00 6.941  9.059  -11.872 1 200 1.0
+ATOM   C CA  . ALA A 2 32 . 32 ALA A CA  84.00 7.385  10.197 -12.672 1 201 1.0
+ATOM   C C   . ALA A 2 32 . 32 ALA A C   78.50 8.753  9.921  -12.069 1 202 1.0
+ATOM   O O   . ALA A 2 32 . 32 ALA A O   79.50 9.787  10.320 -12.602 1 203 1.0
+ATOM   C CB  . ALA A 2 32 . 32 ALA A CB  80.50 6.736  11.545 -12.995 1 204 1.0
+ATOM   N N   . ALA A 2 33 . 33 ALA A N   81.50 8.773  9.225  -10.936 1 205 1.0
+ATOM   C CA  . ALA A 2 33 . 33 ALA A CA  82.50 10.040 8.911  -10.282 1 206 1.0
+ATOM   C C   . ALA A 2 33 . 33 ALA A C   83.50 10.678 8.021  -9.227  1 207 1.0
+ATOM   O O   . ALA A 2 33 . 33 ALA A O   78.00 11.873 8.184  -8.985  1 208 1.0
+ATOM   C CB  . ALA A 2 33 . 33 ALA A CB  79.00 10.274 10.384 -9.943  1 209 1.0
+ATOM   N N   . ALA A 2 34 . 34 ALA A N   80.00 10.029 7.079  -8.550  1 210 1.0
+ATOM   C CA  . ALA A 2 34 . 34 ALA A CA  81.00 10.562 6.184  -7.526  1 211 1.0
+ATOM   C C   . ALA A 2 34 . 34 ALA A C   82.00 11.196 5.440  -6.362  1 212 1.0
+ATOM   O O   . ALA A 2 34 . 34 ALA A O   83.00 12.382 5.604  -6.081  1 213 1.0
+ATOM   C CB  . ALA A 2 34 . 34 ALA A CB  84.00 10.023 7.382  -6.740  1 214 1.0
+ATOM   N N   . GLY A 2 35 . 35 GLY A N   78.50 10.437 4.608  -5.654  1 215 1.0
+ATOM   C CA  . GLY A 2 35 . 35 GLY A CA  79.50 10.959 3.851  -4.520  1 216 1.0
+ATOM   C C   . GLY A 2 35 . 35 GLY A C   80.50 11.579 3.177  -3.307  1 217 1.0
+ATOM   O O   . GLY A 2 35 . 35 GLY A O   81.50 12.761 3.349  -3.012  1 218 1.0
+ATOM   N N   . GLY A 2 36 . 36 GLY A N   82.50 10.789 2.395  -2.577  1 219 1.0
+ATOM   C CA  . GLY A 2 36 . 36 GLY A CA  83.50 11.296 1.705  -1.394  1 220 1.0
+ATOM   C C   . GLY A 2 36 . 36 GLY A C   78.00 11.891 1.120  -0.124  1 221 1.0
+ATOM   O O   . GLY A 2 36 . 36 GLY A O   79.00 13.068 1.306  0.182   1 222 1.0
+ATOM   N N   . ALA A 2 37 . 37 ALA A N   80.00 11.077 0.398  0.641   1 223 1.0
+ATOM   C CA  . ALA A 2 37 . 37 ALA A CA  81.00 11.558 -0.205 1.881   1 224 1.0
+ATOM   C C   . ALA A 2 37 . 37 ALA A C   82.00 12.074 -0.617 3.250   1 225 1.0
+ATOM   O O   . ALA A 2 37 . 37 ALA A O   83.00 13.243 -0.393 3.557   1 226 1.0
+ATOM   C CB  . ALA A 2 37 . 37 ALA A CB  84.00 11.081 0.990  2.709   1 227 1.0
+ATOM   N N   . ALA A 2 38 . 38 ALA A N   78.50 11.265 -1.220 4.118   1 228 1.0
+ATOM   C CA  . ALA A 2 38 . 38 ALA A CA  79.50 11.673 -1.651 5.452   1 229 1.0
+ATOM   C C   . ALA A 2 38 . 38 ALA A C   80.50 12.135 -1.984 6.861   1 230 1.0
+ATOM   O O   . ALA A 2 38 . 38 ALA A O   81.50 13.304 -1.738 7.158   1 231 1.0
+ATOM   C CB  . ALA A 2 38 . 38 ALA A CB  82.50 11.209 -0.447 6.275   1 232 1.0
+ATOM   N N   . GLY A 2 39 . 39 GLY A N   83.50 11.356 -2.524 7.793   1 233 1.0
+ATOM   C CA  . GLY A 2 39 . 39 GLY A CA  78.00 11.717 -2.875 9.164   1 234 1.0
+ATOM   C C   . GLY A 2 39 . 39 GLY A C   79.00 12.140 -3.159 10.596  1 235 1.0
+ATOM   O O   . GLY A 2 39 . 39 GLY A O   80.00 13.308 -2.901 10.882  1 236 1.0
+ATOM   N N   . GLY A 2 40 . 40 GLY A N   81.00 11.389 -3.657 11.575  1 237 1.0
+ATOM   C CA  . GLY A 2 40 . 40 GLY A CA  82.00 11.716 -3.958 12.966  1 238 1.0
+ATOM   C C   . GLY A 2 40 . 40 GLY A C   83.00 12.139 -4.242 14.398  1 239 1.0
+ATOM   O O   . GLY A 2 40 . 40 GLY A O   84.00 13.307 -3.984 14.683  1 240 1.0
+ATOM   O OXT . GLY A 2 40 . 40 GLY A OXT 78.50 11.434 -4.710 15.318  1 241 1.0
+HETATM C C1  . LIG B 3 1  . 1  LIG B C1  63.50 -1.473 3.018  5.354   1 242 1.0
+HETATM C C2  . LIG B 3 1  . 1  LIG B C2  64.50 -2.331 4.202  4.902   1 243 1.0
+HETATM C C3  . LIG B 3 1  . 1  LIG B C3  65.50 -2.800 4.057  3.453   1 244 1.0
+HETATM N N   . NH2 C 4 1  . 1  NH2 C N   66.50 -2.574 0.285  3.595   1 245 1.0
+#

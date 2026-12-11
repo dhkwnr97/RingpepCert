@@ -1,0 +1,65 @@
+{
+  "manifest_version": "0.4",
+  "name": "ringpepcert",
+  "display_name": "RingpepCert (self-contained build)",
+  "version": "0.0.0",
+  "description": "Contact probabilities for cyclic peptide-receptor predictions. Reads the five predicted poses in a local folder and reports, for each peptide-residue and receptor-residue pair, the probability that the contact is also seen in the experimental structure. Self-contained build: needs no Python and no network.",
+  "author": {
+    "name": "Gerard HAN"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dhkwnr97/RingpepCert"
+  },
+  "homepage": "https://github.com/dhkwnr97/RingpepCert",
+  "support": "https://github.com/dhkwnr97/RingpepCert/issues",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/ringpepcert-mcp.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/ringpepcert-mcp",
+      "args": [
+        "${user_config.allowed_directories}"
+      ],
+      "platform_overrides": {
+        "win32": {
+          "command": "${__dirname}/server/ringpepcert-mcp.exe"
+        }
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "validate_case",
+      "description": "Check an input folder (five predicted pose mmCIF files, or a case.json) and return a case handle, the chains found and the model bundles that apply."
+    },
+    {
+      "name": "analyze_case",
+      "description": "Score the candidate residue pairs of a validated case with the model bundle and write a run folder (report.html, CSV and JSON files)."
+    },
+    {
+      "name": "get_report",
+      "description": "Return the stored result of a run: the top contacts with p_contact, the withheld pairs with reasons, the output file paths and the interpretation lines."
+    }
+  ],
+  "user_config": {
+    "allowed_directories": {
+      "type": "directory",
+      "title": "Allowed folders (optional)",
+      "description": "Paths given in chat (the input folder and an optional output folder) must lie inside these folders. If none is chosen, those of the Downloads, Documents and Desktop folders that exist are allowed; on Windows their locations are taken from the system, so folders moved to OneDrive count. Results are written next to the input, or to RingpepCert/runs in your home folder when the input folder cannot be written to.",
+      "multiple": true,
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ]
+  },
+  "keywords": [
+    "structural-biology",
+    "cyclic-peptide",
+    "mmcif",
+    "contact-probability"
+  ]
+}

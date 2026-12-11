@@ -1,0 +1,11 @@
+{
+  "name": "ringpepcert",
+  "displayName": "RingpepCert",
+  "version": "0.0.0",
+  "description": "Contact probabilities for cyclic peptide-receptor predictions: a skill plus a local MCP server that reads the five predicted poses in a folder and reports, for each peptide-residue and receptor-residue pair, the probability that the contact is also seen in the experimental structure.",
+  "author": {
+    "name": "Gerard HAN"
+  },
+  "homepage": "https://github.com/dhkwnr97/RingpepCert",
+  "repository": "https://github.com/dhkwnr97/RingpepCert"
+}

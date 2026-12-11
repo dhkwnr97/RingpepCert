@@ -1,0 +1,97 @@
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "ringpepcert"
+version = "0.1.0"
+description = "Per-contact probabilities that a cyclic peptide-receptor contact predicted by Protenix-v2 is also seen in the experimental structure. This version ships a synthetic example bundle only: real predictions get pose-support counts and distances, no probabilities."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Gerard HAN" }]
+# gemmi 0.7.5 publishes no cp315 wheel (checked 2026-12-07). Widen to <3.16 once it does.
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "gemmi>=0.7.4,<0.8",
+    "numpy>=2.0",
+    "pydantic>=2.12,<3",
+    "mcp>=2.3,<3",
+    "typer>=0.20",
+    "jinja2>=3.1.6",
+]
+
+[project.optional-dependencies]
+# Research path only. Nothing under src/ringpepcert outside research/ may import these.
+research = [
+    "scikit-learn>=1.6",
+    "scipy>=1.14",
+    "pandas>=2.2",
+    "pyarrow>=18",
+]
+
+[project.scripts]
+ringpepcert = "ringpepcert.cli:main"
+ringpepcert-mcp = "ringpepcert.mcp_server:main"
+
+[project.urls]
+Repository = "https://github.com/dhkwnr97/RingpepCert"
+Issues = "https://github.com/dhkwnr97/RingpepCert/issues"
+
+[dependency-groups]
+lint = ["ruff>=0.14"]
+test = ["pytest>=9.0", "anyio>=4"]
+build = ["pyinstaller>=6.22"]
+dev = [
+    { include-group = "lint" },
+    { include-group = "test" },
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+# The second line lists local-only research material that is not in the public repository
+# (see docs/ROADMAP.md section 0). The gate scripts there are frozen by SHA-256 and must
+# never be reformatted, so ruff must not see them even when it is run on ".".
+extend-exclude = [
+    "refgitrepos", "data", "results", "logs", "reports", "docs", "dist", "build",
+    "scripts/gates", "scripts/cloud_rcsb", "scripts/s0*.py", "scripts/check_*.py", "scripts/fetch_*", "tmp", "src/audit_ppikb.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "TID251"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ringpepcert"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sklearn".msg = "The inference path must not import scikit-learn (research extra only)."
+"scipy".msg = "The inference path must not import scipy (research extra only)."
+"pandas".msg = "The inference path must not import pandas (research extra only)."
+"pyarrow".msg = "The inference path must not import pyarrow (research extra only)."
+"ringpepcert.research".msg = "The inference path must not import ringpepcert.research."
+
+[tool.ruff.lint.per-file-ignores]
+"src/ringpepcert/research/**" = ["TID251"]
+"scripts/research/**" = ["TID251"]
+"tests/research/**" = ["TID251"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = ["-ra", "-p", "no:cacheprovider"]
+strict_markers = true
+strict_config = true
+markers = [
+    "smoke: fast end-to-end check of the demo path on the synthetic example (under 60 s in total)",
+    "regression: one test per known defect or numeric trap",
+    "e2e: runs the README commands through the CLI and the MCP server",
+    "research: needs the research extra (scikit-learn, pandas)",
+]

@@ -1,0 +1,10 @@
+# Hashes of bundles and example inputs are taken over the bytes on disk,
+# so line endings must not change on checkout.
+* text=auto eol=lf
+*.cif text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.png binary
+*.mcpb binary

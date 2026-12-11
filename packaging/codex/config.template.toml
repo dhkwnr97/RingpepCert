@@ -1,0 +1,31 @@
+# RingpepCert local MCP server for Codex (CLI, IDE extension, ChatGPT desktop app Codex threads).
+#
+# Copy the [mcp_servers.ringpepcert] block into the Codex user configuration file:
+#   Linux, macOS, WSL : ~/.codex/config.toml
+#   Windows           : %USERPROFILE%\.codex\config.toml
+#
+# Replace REPLACE_WITH_ABSOLUTE_PATH with the absolute path of the folder this archive was
+# unzipped into. Codex does not expand "~" or environment variables in these values.
+# The path stands in single quotes (a TOML literal string), so a Windows path can be pasted
+# as it is, with backslashes or with forward slashes. Keep the single quotes: in double
+# quotes a backslash starts an escape, and C:\Users makes the whole file unreadable.
+# Only a path that itself contains an apostrophe (') needs double quotes; write it with
+# forward slashes then.
+#
+# "uv" must be on PATH. The first start downloads Python and the packages, which can take
+# longer than the default start limit of 10 seconds; the limits below are raised for that.
+
+[mcp_servers.ringpepcert]
+command = "uv"
+args = ["run", "--directory", 'REPLACE_WITH_ABSOLUTE_PATH/server', "server.py"]
+startup_timeout_sec = 120
+tool_timeout_sec = 300
+enabled = true
+
+# Allowed folders: paths given in the chat (the input folder and an optional output
+# folder) must lie inside them. Without this table those of the user's Downloads, Documents
+# and Desktop folders that exist are allowed. If none of the three exists (usual on Linux
+# and WSL), no path is accepted until this table names a folder. Separate several folders
+# with ";" on Windows and ":" elsewhere. Single quotes for the same reason as above.
+# [mcp_servers.ringpepcert.env]
+# RINGPEPCERT_ALLOWED_DIRS = 'REPLACE_WITH_FOLDER'
