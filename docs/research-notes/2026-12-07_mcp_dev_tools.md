@@ -4,7 +4,7 @@ Survey date: 2026-12-07. Every version/date below was read in this run from the 
 (`https://pypi.org/pypi/<name>/json`), the npm registry (`https://registry.npmjs.org/<name>`),
 tagged source on `raw.githubusercontent.com`, Context7, or files already on disk. Nothing was
 installed or executed; all code snippets are assembled from the quoted sources and are marked
-`[검증 필요: not executed]` where they go beyond a verbatim copy.
+`[Unverified: not executed]` where they go beyond a verbatim copy.
 
 Notes already on disk that this report builds on and does not repeat:
 `r2.txt` (SDK/spec facts) and `r1.txt` (MCPB manifest/runtime facts), both local work notes
@@ -134,7 +134,7 @@ must be passed explicitly in a subprocess test.
   on a *file path* (`server.py[:object]`) and `uv run --with`, not on an installed package entry point; (b) `mcp install`
   writes a developer-machine config, not an installable artifact; (c) on WSL `mcp install` looks for `~/.config/Claude`
   (Linux branch of `get_claude_config_path`) and cannot see Windows Claude Desktop.
-- `[검증 필요]` whether `mcp dev` from SDK 2.3.0 works unchanged with Inspector 2.18.0's argument parser (it passes
+- `[Unverified]` whether `mcp dev` from SDK 2.3.0 works unchanged with Inspector 2.18.0's argument parser (it passes
   `uv run --with ...` as the ad-hoc target without a `--` separator). The Inspector overview page shows an equivalent
   form working for the web client (`npx @modelcontextprotocol/inspector uvx mcp-server-git --repository ...`,
   `https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector.md`), but the combination was not run here.
@@ -212,7 +212,7 @@ await client.close_all_sessions()
 - It also pulls LangChain and two telemetry packages (`posthog`, `scarf-sdk`).
 
 **Verdict: skip** (runtime and dev). Revisit only if an LLM-in-the-loop agent test is wanted, and then in an isolated environment.
-`[검증 필요]` whether an `mcp-use` Python release compatible with `mcp` 2.x is planned — none exists on PyPI or on the repo's main branch today.
+`[Unverified]` whether an `mcp-use` Python release compatible with `mcp` 2.x is planned — none exists on PyPI or on the repo's main branch today.
 
 ---
 
@@ -234,13 +234,13 @@ Context7 `/prefecthq/fastmcp`:
 - `docs/updates.mdx`, FastMCP 4.0.0: "the FastMCP release for the new MCP protocol and the rewritten Python SDK v2 ...
   one deployment serves `2026-07-28` and legacy clients"; "**Background tasks** — `@mcp.tool(task=True)` via the
   `io.modelcontextprotocol/tasks` extension in the optional `fastmcp-tasks` package."
-This resolves the open item in 05_interfaces_v3.md §10 ("독립 패키지 `fastmcp`의 2026-07-28 지원: 미확인").
+This resolves the open item in 05_interfaces_v3.md §10 ("Support for the 2026-07-28 protocol in standalone `fastmcp` was unverified").
 
 ### 4.3 Verdict
 **Skip for v0.1.** FastMCP 4 is a layer on the same official SDK we already use; it gives nothing our three tools need and
 contradicts the agreed minimal deployment dependency set (gemmi, numpy, scipy, pydantic, mcp). Keep one note for the P3+ backlog:
 FastMCP 4 is the only surveyed Python route to the Tasks extension (`fastmcp-tasks`), which the official SDK does not implement
-(r2.txt S7). `[검증 필요]` maturity and host interoperability of `fastmcp-tasks` — not examined.
+(r2.txt S7). `[Unverified]` maturity and host interoperability of `fastmcp-tasks` — not examined.
 Its installers (`fastmcp install claude-desktop server.py`, `fastmcp install claude-code server.py`, `fastmcp.json`;
 Context7 `docs/integrations/claude-desktop.mdx`, `claude-code.mdx`) are developer-machine helpers like `mcp install`.
 
@@ -266,7 +266,7 @@ Context7 `docs/integrations/claude-desktop.mdx`, `claude-code.mdx`) are develope
   reports; etc.) are in r1.txt M1–M7 and are not repeated.
 
 **Verdict: dev-only, adopt** — hand-write `manifest.json` (skip `init`), then `mcpb validate` → `mcpb pack` → `mcpb info` in the release script,
-invoked as `npx -y @anthropic-ai/mcpb@2.1.2 <cmd>`. `[검증 필요]` that `mcpb validate` in 2.1.2 validates a `manifest_version: "0.4"` /
+invoked as `npx -y @anthropic-ai/mcpb@2.1.2 <cmd>`. `[Unverified]` that `mcpb validate` in 2.1.2 validates a `manifest_version: "0.4"` /
 `server.type: "uv"` manifest as expected (r1 reports the strict 0.4 schema requires `mcp_config`; not run here).
 
 ---
@@ -283,7 +283,7 @@ invoked as `npx -y @anthropic-ai/mcpb@2.1.2 <cmd>`. `[검증 필요]` that `mcpb
   It "validates each JSON-RPC message on the wire against the spec's JSON schema" (`wire-schema-valid` check).
 
 **Verdict: skip.** It measures the SDK's protocol implementation (already done upstream on both wire versions), needs our server on
-`streamable-http`, and its scenarios target reference fixtures. `[검증 필요]` how many `server` scenarios are meaningful against an
+`streamable-http`, and its scenarios target reference fixtures. `[Unverified]` how many `server` scenarios are meaningful against an
 application server that exposes only three tools (scenario list not inspected). If wanted later, the only cheap use is a one-off
 `--requirements 2026-07-28` run against `ringpepcert mcp --transport streamable-http` and reading `wire-schema-valid`.
 
@@ -307,7 +307,7 @@ as a golden value). Do not add `pytest-asyncio` next to the anyio plugin (not re
 ### 7.2 Third-party plugins found (all skipped)
 | Package | Version (date) | Notes (from PyPI metadata) |
 |---|---|---|
-| `pytest-mcp-server` (import/CLI `mcptest`) | 0.4.0 (2026-12-07), Beta, MIT, zero deps | pytest `mcp` fixture via `mcp_command` ini, 21 lint rules (e.g. MCP016 missing `readOnlyHint`), schema snapshots + breaking-change diff, CLI `mcptest lint -- <cmd>`. First release 2026-11-06; single-maintainer repo. Speaks the protocol itself; era support not stated in the part read `[검증 필요]` |
+| `pytest-mcp-server` (import/CLI `mcptest`) | 0.4.0 (2026-12-07), Beta, MIT, zero deps | pytest `mcp` fixture via `mcp_command` ini, 21 lint rules (e.g. MCP016 missing `readOnlyHint`), schema snapshots + breaking-change diff, CLI `mcptest lint -- <cmd>`. First release 2026-11-06; single-maintainer repo. Speaks the protocol itself; era support not stated in the part read `[Unverified]` |
 | `mcp-test-framework` | 0.1.1 (2026-02-07) | pytest plugin; `mcp>=1.0.0` |
 | `pytest-mcp` | 0.1.0 (2025-07-07) | "Pytest-style framework for evaluating MCP servers" |
 | `mcp-testing` | 0.1.0b4 (2025-10-13) | golf-mcp local testing framework |
@@ -346,7 +346,7 @@ Verbatim pattern from `docs/get-started/testing.md` @ v2.3.0 (fixture, `Client(m
 `client.call_tool("add", {"a": 1, "b": 2})`, `result.structured_content`), `docs_src/client_transports/tutorial004.py`
 (`result = await client.list_tools(); [tool.name for tool in result.tools]`), and `docs/protocol-versions.md` (`client.protocol_version`, `mode="legacy"`).
 ```python
-# tests/test_mcp_inprocess.py            [검증 필요: not executed]
+# tests/test_mcp_inprocess.py            [Unverified: not executed]
 import pytest
 from mcp import Client
 
@@ -389,7 +389,7 @@ async def test_same_contract_on_legacy_handshake():
 ```
 Notes: `mode="legacy"` in-process uses `InMemoryTransport` with real JSON-RPC framing; any other mode uses a direct dispatcher
 "no streams, no JSON-RPC framing, no initialize handshake" (`_connect_inproc` in v2.3.0 `client.py`) — so in-process modern tests do
-**not** exercise serialization; the subprocess test below does. `[검증 필요]` exact string returned by `protocol_version` in legacy mode
+**not** exercise serialization; the subprocess test below does. `[Unverified]` exact string returned by `protocol_version` in legacy mode
 for our server (docs example prints `2025-11-25`).
 
 ### 9.2 Subprocess stdio test using the SDK client
@@ -397,7 +397,7 @@ From `docs/client/transports.md` + `docs_src/client_transports/tutorial004.py` @
 (`Client(StdioServerParameters(command=..., args=[...], env={...}))`), `StdioServerParameters` fields and the env allow-list in
 `src/mcp/client/stdio.py`, and `Client` keyword arguments in `src/mcp/client/client.py`.
 ```python
-# tests/test_mcp_stdio.py                [검증 필요: not executed]
+# tests/test_mcp_stdio.py                [Unverified: not executed]
 import sys
 
 import pytest
@@ -436,7 +436,7 @@ Rules used (`insp_cli.md`, `insp_configuration.md`): launcher flag `--cli` first
 before `--` is the target and everything after is Inspector options; `-e`, `--cwd`, `--protocol-era`, `--method`, `--tool-name`,
 `--tool-arg`, `--tool-args-json`, `--format` are Inspector options; default era is `legacy`.
 ```bash
-# List tools; fail (exit 6) on error-severity schema portability problems.   [검증 필요: not executed]
+# List tools; fail (exit 6) on error-severity schema portability problems.   [Unverified: not executed]
 npx -y @modelcontextprotocol/inspector@2.18.0 --cli \
   uv run --directory /abs/path/to/project ringpepcert mcp --transport stdio -- \
   -e RINGPEPCERT_INPUT_ROOT=/abs/in -e RINGPEPCERT_OUTPUT_ROOT=/abs/out \
@@ -493,7 +493,7 @@ Test layers this supports:
 
 ---
 
-## 11. Items marked [검증 필요]
+## 11. Items marked [Unverified]
 
 1. All snippets in §9 are composed from documented pieces and were **not executed** (nothing was installed in this read-only run).
 2. `mcp dev` (SDK 2.3.0) compatibility with Inspector 2.18.0 argument parsing — not run.

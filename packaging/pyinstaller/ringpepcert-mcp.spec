@@ -17,7 +17,7 @@
 #   * scripts/build_dist.py packed that folder into a binary .mcpb (36.3 MB); its manifest
 #     passed "mcpb validate" 2.1.2.
 #
-# [검증 필요] Not checked: SmartScreen and Smart App Control on the unsigned executable, any
+# Not checked: SmartScreen and Smart App Control on the unsigned executable, any
 # OS other than Windows, and the installation of the .mcpb in Claude Desktop. Build on
 # each target OS and run all three tools over stdio with the frozen server before a release.
 #
@@ -43,8 +43,8 @@
 #     Windows build above it resolved to the collected data folder (validate_case found the
 #     synthetic bundle).
 #   * On Windows mcp depends on pywin32; the frozen stdio server started on Windows.
-#   * [검증 필요] An unsigned executable may be blocked by SmartScreen or Smart App Control.
-#   * [검증 필요] The warning about "tzdata": nothing in the three calls above needed time
+#   * An unsigned executable may be blocked by SmartScreen or Smart App Control.
+#   * The warning about "tzdata": nothing in the three calls above needed time
 #     zone data; whether any code path of the server does was not checked.
 
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs

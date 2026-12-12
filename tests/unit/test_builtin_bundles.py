@@ -1,4 +1,4 @@
-"""The two built-in model bundles: the synthetic example and the DEV-calibrated B2 baseline.
+"""The built-in RING model, synthetic fixture and legacy B2 baseline.
 
 What is pinned here: the files load and are vouched for by ``SHA256SUMS``; the default
 choice between them follows engine and condition; the B2 knots are the per-level contact
@@ -37,9 +37,11 @@ B2 = "b2-dev-protenix-v2-v1"
 SYNTHETIC = "synthetic-fixture-v1"
 HOLO = "holo_receptor_template_given"
 # SHA-256 of the released files (LF line endings). A change of either file fails here first.
+RING = "rp-ring-dev-protenix-v2-s20261205"
 DIGESTS = {
+    RING: "1ee839de5fde5fc6dee3ec2fb13366ed0df0818f8aea1bda27f76189324ce945",
     B2: "be3f2eefe9b2bccb37062bd4cf8ab60cd8d31b3582af799d067a1376ded33418",
-    SYNTHETIC: "49c5894230f78360c31eac193ac03a604aabb469fcf6263575a04d0dcafb71df",
+    SYNTHETIC: "ab413a015e5ed31525255def3ee8201ccaddf69f2720b118b9c953d9ed291bb6",
 }
 # (positives, pairs) of the DEV comparison set at k_label = 0..5 (model card, section 5).
 LEVEL_COUNTS = ((873, 30952), (321, 4261), (152, 1420), (171, 748), (210, 662), (2821, 3732))
@@ -50,21 +52,26 @@ def _b2():
     return load_bundle(builtin_bundle_dir() / f"{B2}{BUNDLE_SUFFIX}")
 
 
-def test_both_built_in_bundles_load_and_are_listed(settings: Settings) -> None:
+def test_all_built_in_bundles_load_and_are_listed(settings: Settings) -> None:
     folder = builtin_bundle_dir()
     assert sorted(p.name for p in folder.glob("*" + BUNDLE_SUFFIX)) == [
         f"{B2}{BUNDLE_SUFFIX}",
+        f"{RING}{BUNDLE_SUFFIX}",
         f"{SYNTHETIC}{BUNDLE_SUFFIX}",
     ]
     for bundle_id, digest in DIGESTS.items():
         bundle, loaded = load_bundle(folder / f"{bundle_id}{BUNDLE_SUFFIX}")
         assert (bundle.bundle_id, loaded) == (bundle_id, digest)
     listed = [(b.bundle_id, d) for b, d, _path in list_bundles(settings)]
-    assert listed == [(B2, DIGESTS[B2]), (SYNTHETIC, DIGESTS[SYNTHETIC])]  # file-name order
+    assert listed == [
+        (B2, DIGESTS[B2]),
+        (RING, DIGESTS[RING]),
+        (SYNTHETIC, DIGESTS[SYNTHETIC]),
+    ]  # file-name order
     assert rejected_bundles(settings) == []
 
 
-def test_sha256sums_lists_both_files_in_canonical_form() -> None:
+def test_sha256sums_lists_all_files_in_canonical_form() -> None:
     """LF, no byte order mark, one ``<sha256>  <name>`` line per bundle, sorted by name.
 
     That is the form ``scripts/make_synthetic_bundle.py`` writes and checks, so its

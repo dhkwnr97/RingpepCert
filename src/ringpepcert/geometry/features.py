@@ -1,4 +1,4 @@
-"""Build the candidate pair table (``ringpepcert.pairs.v1``) from five mapped poses.
+"""Build the candidate pair table (``ringpepcert.pairs.v2``) from five mapped poses.
 
 Nothing here reads an experimental structure, a split file or a label table: this module
 is on the inference path and is reused unchanged by the research path.
@@ -13,6 +13,9 @@ from ..types import FEATURE_COLUMNS, MappedCase, PairTable, PartialResidue, Role
 from .candidates import candidate_distance_table
 from .closure import closure_features
 from .distances import count_atom_pairs_within, residue_min_distances
+
+# USER DECISION POINT (D-17): graph edges from either closure endpoint.
+NEAR_CLOSURE_MAX_STEPS = 1
 
 
 def _atom_pair_counts(
@@ -132,7 +135,19 @@ def featurize(
     )
     seq_dist, clen_med, clen_rng = closure_features(mapped, roles)
 
+    ring = np.stack([seq_dist, clen_med, clen_rng])[:, pep_idx]
+    if len(roles.peptide_chains) > 1:
+        ring[:] = np.nan
+    missing = np.isnan(ring).any(axis=0)
+    near = ~missing & (ring[0] <= NEAR_CLOSURE_MAX_STEPS)
     features: dict[str, np.ndarray] = {
+        "n_heavy_pep": np.bincount(mapped.peptide.res_index)[pep_idx],
+        "n_heavy_rec": np.bincount(mapped.receptor.res_index)[rec_idx],
+        "ring_seq_dist": ring[0],
+        "ring_len_median_A": ring[1],
+        "ring_len_range_A": ring[2],
+        "ring_feature_missing": missing,
+        "near_closure_x_range": np.where(near, dmax - dmin, 0.0),
         "k_label_frac": k_label / n_poses,
         "k8_frac": k8 / n_poses,
         "min_distance_A": dmin,

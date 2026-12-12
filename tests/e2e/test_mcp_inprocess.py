@@ -400,7 +400,7 @@ async def test_regression_texts_claim_no_calibration_and_state_the_built_in_bund
         allowed_roots=None, state_dir=Path("unused"), bundle_dirs=(builtin_bundle_dir(),), lang="en"
     )
     kinds = {bundle.bundle_kind for bundle, _digest, _path in list_bundles(built_in)}
-    assert kinds == {"synthetic_fixture", "baseline_b2_dev"}
+    assert kinds == {"synthetic_fixture", "baseline_b2_dev", "provisional_dev"}
     async with Client(mcp_server.mcp, raise_exceptions=True) as client:
         instructions = flat(client.instructions or "")
         tools = {tool.name: tool for tool in (await client.list_tools()).tools}

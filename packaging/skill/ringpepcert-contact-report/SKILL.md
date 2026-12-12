@@ -1,6 +1,6 @@
 ---
 name: ringpepcert-contact-report
-description: Analyse the predicted poses of a cyclic peptide-receptor complex with the RingpepCert local tools and report, for each peptide-residue and receptor-residue pair, the probability that the contact is also seen in the experimental structure. Use when the user names a folder that holds five predicted pose mmCIF files (for example a Protenix output folder) or a case.json and asks to analyse the input files, asks which peptide residues contact the receptor, or asks for contact probabilities or a contact report. Also use when the user says RingpepCert, 고리형 펩타이드 접촉 분석, or 입력 파일을 분석해 줘. Do not use it to predict a structure.
+description: Use RingpepCert to analyze five local poses of a cyclic peptide and its receptor. Validate the input folder or case.json, then report residue contacts, pose support and available probabilities. Use this skill for a contact report on existing predictions. It cannot generate a new structure.
 license: MIT
 compatibility: Needs the RingpepCert local MCP server (tools validate_case, analyze_case and get_report) running on the user's computer. The server reads pose files from local folders, so the skill does not work in a session that cannot reach that computer.
 metadata:
@@ -54,12 +54,16 @@ A host may show them with a prefix (in Claude Code:
 
 ## What to report
 
-Answer in the language the user writes in. Report these items in this order.
+Write the report in English. Report these items in this order.
 
 1. The bundle notice, first, when one of these holds:
    - `header.bundle_kind` is `synthetic_fixture`. Open the answer by saying that the model
      bundle is a synthetic example and that its probabilities are not evidence about any
      real complex. Give `header.bundle_notice`.
+   - If `header.bundle_kind` is `provisional_dev`, open with the bundle notice. For RING,
+     explain that the label evidence remains provisional and that the held-out analysis
+     did not establish superiority over the support-count baseline. State the engine and
+     template condition. The benchmark used a bound receptor from the same deposition.
    - `header.bundle_kind` is `baseline_b2_dev`. Open the answer by saying that the
      probabilities come from the B2 baseline bundle (`header.bundle_id`): the share of the
      five poses with the pair within 4.5 A, calibrated on the DEV half of the project's

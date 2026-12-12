@@ -163,12 +163,10 @@ def test_regression_output_dir_is_honoured_or_refused_when_a_run_exists(
     assert (latest.reused, latest.run_id) == (True, back.run_id)
 
 
-def test_regression_reused_run_says_when_its_report_is_in_another_language(
-    cyc8_copy: Path, state_dir: Path
-) -> None:
+def test_unsupported_language_reuses_english_report(cyc8_copy: Path, state_dir: Path) -> None:
     """predict-2: stored files are never rewritten, so the language of a reused report is stated."""
     english = load_settings(restrict_paths=False, state_dir=str(state_dir), lang="en", env={})
-    korean = load_settings(restrict_paths=False, state_dir=str(state_dir), lang="ko", env={})
+    fallback = load_settings(restrict_paths=False, state_dir=str(state_dir), lang="fr", env={})
     handle = core.validate_case(str(cyc8_copy), settings=english).case_handle or ""
     first = core.analyze_case(handle, settings=english)
     report = Path(first.report_path or "")
@@ -178,10 +176,9 @@ def test_regression_reused_run_says_when_its_report_is_in_another_language(
     same_language = core.analyze_case(handle, settings=english)
     assert same_language.reused and same_language.warnings == first.warnings
 
-    reused = core.analyze_case(handle, settings=korean)
+    reused = core.analyze_case(handle, settings=fallback)
     assert (reused.reused, reused.run_id) == (True, first.run_id)
-    note = next(w for w in reused.warnings if "report.html" in w)
-    assert "'en'" in note and "'ko'" in note and "request_id" in note
+    assert fallback.lang == "en" and reused.warnings == first.warnings
     assert report.read_bytes() == before
 
 
@@ -392,12 +389,14 @@ def test_regression_run_log_and_run_json_record_the_bundle_kind(
     record = json.loads(Path(evidence.files["run.json"]).read_text(encoding="utf-8"))
     assert (record["bundle_id"], record["bundle_kind"], record["label_basis"]) == (None, None, None)
 
-    # The answer holo_receptor_template_given selects the built-in B2 baseline bundle.
+    # Explicitly select the built-in B2 baseline bundle.
     caplog.clear()
     validation = core.validate_case(
         str(protenix_copy), settings=settings, condition="holo_receptor_template_given"
     )
-    b2 = core.analyze_case(validation.case_handle or "", settings=settings)
+    b2 = core.analyze_case(
+        validation.case_handle or "", bundle_id="b2-dev-protenix-v2-v1", settings=settings
+    )
     line = next(r.getMessage() for r in caplog.records if (b2.run_id or "?") in r.getMessage())
     assert "bundle b2-dev-protenix-v2-v1 kind baseline_b2_dev label_basis provisional" in line
     record = json.loads(Path(b2.files["run.json"]).read_text(encoding="utf-8"))

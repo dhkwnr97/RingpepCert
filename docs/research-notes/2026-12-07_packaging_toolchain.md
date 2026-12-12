@@ -1,7 +1,7 @@
 # P1 packaging report — toolchain facts verified on 2026-12-07
 
 Scope: pyproject / uv / ruff / pytest / Typer / Pydantic v2 / PyInstaller / GitHub Actions / import boundary / MCP SDK 2.x re-check.
-Rule followed: every API or format claim below was read in this run from Context7, a PyPI/npm/GitHub API response, or a tagged source/doc file. The source is given next to the claim. Anything not opened is tagged **[검증 필요]**. Nothing was installed, built or executed against the project; all file bodies are *proposed*, not tested (exception: the AST helper in §9.1 was exercised in memory on 12 synthetic cases, all passed).
+Rule followed: every API or format claim below was read in this run from Context7, a PyPI/npm/GitHub API response, or a tagged source/doc file. The source is given next to the claim. Anything not opened is tagged **[Unverified]**. Nothing was installed, built or executed against the project; all file bodies are *proposed*, not tested (exception: the AST helper in §9.1 was exercised in memory on 12 synthetic cases, all passed).
 
 Context7 library IDs used: `/astral-sh/uv`, `/astral-sh/setup-uv`, `/websites/astral_sh_ruff`, `/websites/pytest_en_stable`, `/websites/typer_tiangolo`, `/fastapi/typer`, `/pydantic/pydantic`, `/pyinstaller/pyinstaller`, `/websites/pyinstaller_en_stable`, `/pre-commit/pre-commit.com`, `/import-linter/import-linter`, `/modelcontextprotocol/python-sdk` (version 2.3.0), `/websites/hatch_pypa_io`.
 
@@ -90,7 +90,7 @@ Do **not** use `tool.uv.build-backend.data` for these: that maps to `<name>-<ver
 
 Other `tool.uv.build-backend` keys (uv.schema.json 0.13.13): `module-name`, `module-root` (default `src`), `namespace`, `source-include` (sdist only, e.g. `["tests/**"]`), `source-exclude` (also applied to wheels), `wheel-exclude`, `default-excludes`, `data`. Include patterns are anchored; excludes are not; `/**` suffix for recursion.
 
-hatchling comparison (https://hatch.pypa.io/latest/config/build, https://hatch.pypa.io/latest/why): `[tool.hatch.build.targets.wheel] packages = ["src/foo"]` is equivalent to `only-include = ["src/foo"]` + `sources = ["src"]`; hatchling "makes no such distinction between file types", so in-package data files also ship. It honours VCS ignore files (the docs warn a VCS-ignored parent directory is not entered; `force-include`/`artifacts` work around it). The project root is currently **not a git repository**, and uv_build has no VCS coupling at all, which is one more reason to prefer uv_build. Exact hatchling `[build-system]` table was **not** opened in this run **[검증 필요]** (not needed if uv_build is chosen).
+hatchling comparison (https://hatch.pypa.io/latest/config/build, https://hatch.pypa.io/latest/why): `[tool.hatch.build.targets.wheel] packages = ["src/foo"]` is equivalent to `only-include = ["src/foo"]` + `sources = ["src"]`; hatchling "makes no such distinction between file types", so in-package data files also ship. It honours VCS ignore files (the docs warn a VCS-ignored parent directory is not entered; `force-include`/`artifacts` work around it). The project root is currently **not a git repository**, and uv_build has no VCS coupling at all, which is one more reason to prefer uv_build. Exact hatchling `[build-system]` table was **not** opened in this run **[Unverified]** (not needed if uv_build is chosen).
 
 ### 1.2 requires-python
 
@@ -157,10 +157,10 @@ Sources for each construct:
 - `[project.optional-dependencies]` = extras, not synced by default; `[dependency-groups]` = PEP 735, not published in package metadata; `dev` group special-cased and synced by default; `{include-group = "..."}` nesting; `tool.uv.default-groups = ["dev", ...]` or `"all"`: uv `docs/concepts/projects/dependencies.md`, `docs/concepts/projects/sync.md`.
 - `tool.uv.required-version`: "Enforce a requirement on the version of uv ... uv will exit with an error. Accepts a PEP 440 specifier" (uv.schema.json 0.13.13).
 - Other `tool.uv` keys that exist (uv.schema.json 0.13.13): `link-mode`, `cache-dir`, `compile-bytecode`, `python-preference`, `managed`, `package`, `environments`, `required-environments`, `constraint-dependencies`, `build-constraint-dependencies`, `exclude-newer`, `index`, `sources`. There is **no** `tool.uv` key for the project environment path; that is the `UV_PROJECT_ENVIRONMENT` environment variable only.
-- Lower bounds are "the current release line", chosen conservatively. Compatibility of older releases was not checked. A `license` field was deliberately left out (SPDX/PEP 639 syntax not opened in this run **[검증 필요]**).
+- Lower bounds are "the current release line", chosen conservatively. Compatibility of older releases was not checked. A `license` field was deliberately left out (SPDX/PEP 639 syntax not opened in this run **[Unverified]**).
 
 Decision notes:
-- **D1** keep `ringpepcert.research` inside the wheel (its imports only succeed with the `research` extra) or exclude it with `tool.uv.build-backend.wheel-exclude`. The exact glob to exclude a subpackage was not tested **[검증 필요]**.
+- **D1** keep `ringpepcert.research` inside the wheel (its imports only succeed with the `research` extra) or exclude it with `tool.uv.build-backend.wheel-exclude`. The exact glob to exclude a subpackage was not tested **[Unverified]**.
 - **D2** the user's Q4-1 deploy list is gemmi, numpy, scipy, pydantic, mcp. A Typer CLI adds `typer` (+ rich, shellingham, annotated-doc, colorama on Windows); Jinja templates add `jinja2` (+ markupsafe). All are pure Python except markupsafe. If the list must stay at five, use `argparse` and `string.Template`/f-strings instead.
 
 ---
@@ -223,7 +223,7 @@ uv run ringpepcert --help
 
 The editable install only writes a path entry pointing at `/mnt/<drive>/.../src`; source stays on the Windows drive, the interpreter and site-packages stay on ext4.
 
-Not verified **[검증 필요]**: (a) what uv in WSL does if `UV_PROJECT_ENVIRONMENT` is unset and a Windows-created `.venv` already exists in the project folder; (b) actual link/copy behaviour on the drvfs/9p mount (the docs only speak of "separate file systems"). uv 0.13 also documents a `centralized-project-envs` *preview* feature that stores the default env in the cache and "Explicit project environment paths, including `UV_PROJECT_ENVIRONMENT` ... are not centralized" (layout.md); do not rely on a preview feature.
+Not verified **[Unverified]**: (a) what uv in WSL does if `UV_PROJECT_ENVIRONMENT` is unset and a Windows-created `.venv` already exists in the project folder; (b) actual link/copy behaviour on the drvfs/9p mount (the docs only speak of "separate file systems"). uv 0.13 also documents a `centralized-project-envs` *preview* feature that stores the default env in the cache and "Explicit project environment paths, including `UV_PROJECT_ENVIRONMENT` ... are not centralized" (layout.md); do not rely on a preview feature.
 
 ### 2.2 Installing uv on Windows (docs/getting-started/installation.md)
 
@@ -284,7 +284,7 @@ known-first-party = ["ringpepcert"]
 quote-style = "double"
 docstring-code-format = true
 ```
-**[검증 필요]** by running `ruff check`: that `"sklearn"` in `banned-api` also flags `from sklearn.x import y`, and that the `**.py` globs match nested files as intended.
+**[Unverified]** by running `ruff check`: that `"sklearn"` in `banned-api` also flags `from sklearn.x import y`, and that the `**.py` globs match nested files as intended.
 
 `.pre-commit-config.yaml` (ruff hook ids and `rev` from https://docs.astral.sh/ruff/integrations/; schema keys from pre-commit.com `sections/plugins.md`; local import-linter hook from import-linter `docs/get_started/run.md`):
 
@@ -453,7 +453,7 @@ Keeping stdout clean:
 3. `--help` output is written by Typer/Click itself; treat "stdout = JSON only" as a contract for successful `validate`/`analyze` runs.
 4. In the MCP SDK 2.3.0, `stdio_server()` duplicates fd 1 to a private descriptor for the wire and points fd 1 at a dup of fd 2 (or `os.devnull`) while serving (`_claim_fd`, `_open_stdout_diversion` in https://raw.githubusercontent.com/modelcontextprotocol/python-sdk/v2.3.0/src/mcp/server/stdio.py). A stray `print()` or a C-level write to stdout therefore lands on stderr instead of corrupting JSON-RPC. This is best-effort ("when descriptors cannot be duplicated or diverted, serves the sys stream's buffer in place"), so still never print in `mcp_server`.
 
-**[검증 필요]**: the exit code Typer/Click uses for usage errors (assumed 2) and for an uncaught exception (assumed 1) was not opened; whether Typer accepts an `IntEnum` for `code=` without `int()` was not tested.
+**[Unverified]**: the exit code Typer/Click uses for usage errors (assumed 2) and for an uncaught exception (assumed 1) was not opened; whether Typer accepts an `IntEnum` for `code=` without `int()` was not tested.
 
 ---
 
@@ -466,7 +466,7 @@ Facts (pydantic docs at tag v2.14.4 / Context7 `/pydantic/pydantic`):
 - Strictness: `StrictFloat = Annotated[float, Strict(True)]`; `Field(strict=True)`; `ConfigDict(strict=True)`; `model_validate(..., strict=True)` (`docs/concepts/strict_mode.md`, `docs/api/types.md`).
 - Float conversion table (`docs/plugins/conversion_table.py` at v2.14.4): for a `float` field, strict mode accepts `float` ("`bool` is explicitly forbidden") **and `int`** (Python and JSON input), plus `Decimal`/`Fraction`/objects with `__float__` from Python. `str`, `bytes`, `bool` are lax-only. So `StrictFloat` rejects `"0.5"` and `True` but accepts `1`.
 - NaN/inf: `ConfigDict(allow_inf_nan=False)` makes float fields raise `finite_number` ("Input should be a finite number") (`tests/test_config.py`). `ser_json_inf_nan` defaults to `'null'` (`pydantic/config.py`): inf/NaN become JSON `null` when dumping to JSON.
-- `ConfigDict(frozen=True)`; `extra='forbid'` was in my query but its doc text was not returned **[검증 필요]** (the key name).
+- `ConfigDict(frozen=True)`; `extra='forbid'` was in my query but its doc text was not returned **[Unverified]** (the key name).
 
 ```python
 # src/ringpepcert/schema.py
@@ -522,7 +522,7 @@ def export_schema(path: Path) -> None:
 # text    = envelope.model_dump_json(indent=2)    -> CLI stdout
 ```
 Notes: Literal fields are how the MCP docs say to get enums in tool schemas ("`Literal` adds enums", SDK `docs/servers/tools.md`). The SDK serialises a returned model with `model_dump(mode="json", by_alias=True)` (`func_metadata.py` at v2.3.0).
-**[검증 필요]**: the exact JSON Schema emitted for the discriminated union (`oneOf` + `discriminator` mapping) and for `Literal` (enum vs const) was not generated here; whether `model_dump(mode="json")` turns NaN into `None` (the `ser_json_inf_nan` doc speaks of JSON serialisation). `allow_inf_nan=False` makes the question moot for validated models.
+**[Unverified]**: the exact JSON Schema emitted for the discriminated union (`oneOf` + `discriminator` mapping) and for `Literal` (enum vs const) was not generated here; whether `model_dump(mode="json")` turns NaN into `None` (the `ser_json_inf_nan` doc speaks of JSON serialisation). `allow_inf_nan=False` makes the question moot for validated models.
 
 ---
 
@@ -552,8 +552,8 @@ Hook coverage for our dependency set (file listings of `pyinstaller/pyinstaller`
 | **gemmi** | **no hook in either repository** | see below |
 | **mcp / mcp_types** | **no hook** (only `hook-fastmcp.py`, which copies metadata for `fastmcp`/`fastmcp-slim`) | see below |
 
-gemmi: `python/gemmi/__init__.py` at v0.7.5 is `from . import gemmi_ext` (a static relative import of the compiled extension), which the import analysis can follow; the package directory holds only `__init__.py` and `fetch.py` in the repository. Whether the Windows wheel ships extra DLLs beside the extension was not inspected **[검증 필요]**; the spec below adds `collect_dynamic_libs("gemmi")` defensively.
-mcp: the files I read at v2.3.0 (`mcp/__init__.py`, `server/__init__.py`, `server/mcpserver/server.py`, `server/lowlevel/server.py`, `server/stdio.py`) contain no `importlib.metadata` use, and the server module imports starlette/anyio/pydantic_core/mcp_types statically. Whether some other mcp module needs package metadata or dynamic imports at run time is **[검증 필요]** (the frozen executable must be smoke-tested with a real `initialize` + `tools/list` + one `tools/call`).
+gemmi: `python/gemmi/__init__.py` at v0.7.5 is `from . import gemmi_ext` (a static relative import of the compiled extension), which the import analysis can follow; the package directory holds only `__init__.py` and `fetch.py` in the repository. Whether the Windows wheel ships extra DLLs beside the extension was not inspected **[Unverified]**; the spec below adds `collect_dynamic_libs("gemmi")` defensively.
+mcp: the files I read at v2.3.0 (`mcp/__init__.py`, `server/__init__.py`, `server/mcpserver/server.py`, `server/lowlevel/server.py`, `server/stdio.py`) contain no `importlib.metadata` use, and the server module imports starlette/anyio/pydantic_core/mcp_types statically. Whether some other mcp module needs package metadata or dynamic imports at run time is **[Unverified]** (the frozen executable must be smoke-tested with a real `initialize` + `tools/list` + one `tools/call`).
 
 Entry script (PyInstaller needs a script, not an entry-point string):
 
@@ -635,14 +635,14 @@ _DATA = Path(__file__).resolve().parent / "_data"
 def data_path(*parts: str) -> Path:
     return _DATA.joinpath(*parts)
 ```
-(`importlib.resources.files()` in a frozen app is probably fine, a built-in `hook-importlib_resources.py` exists, but the PyInstaller statement about it was not opened **[검증 필요]**; the `__file__` form is the documented one.)
+(`importlib.resources.files()` in a frozen app is probably fine, a built-in `hook-importlib_resources.py` exists, but the PyInstaller statement about it was not opened **[Unverified]**; the `__file__` form is the documented one.)
 
 Known issues / cautions (each from a source above):
-1. Build per OS on that OS. The man page lists platforms but cross-building was not confirmed either way **[검증 필요]**; the CI below builds on each runner.
+1. Build per OS on that OS. The man page lists platforms but cross-building was not confirmed either way **[Unverified]**; the CI below builds on each runner.
 2. Build from an environment that has **no** research extra, so sklearn/pandas/pyarrow cannot be pulled in; `excludes` is the second line of defence.
 3. `--debug imports` writes verbose import messages to **stdout**; never use it on a build that will serve MCP over stdio.
 4. Options on the command line are ignored when a spec file is given (except the six listed above).
-5. On Windows `mcp` pulls `pywin32`; contrib hooks for `pythoncom`/`win32com` exist, but that the frozen stdio server starts on Windows is **[검증 필요]**.
+5. On Windows `mcp` pulls `pywin32`; contrib hooks for `pythoncom`/`win32com` exist, but that the frozen stdio server starts on Windows is **[Unverified]**.
 6. UPX left off (`upx=False`): the man page says UPX can corrupt certain binaries (`--upx-exclude`).
 7. Python: pyinstaller supports `<3.16`; freeze with the pinned 3.13 (or 3.14).
 
@@ -782,12 +782,12 @@ jobs:
           fail_on_unmatched_files: true
 ```
 
-**[검증 필요]** in this workflow (not opened in this run): generic workflow syntax (`on`, `if: startsWith(...)`, `matrix`, `permissions`, `runner.os`, `github.ref_name`); runner labels `windows-latest` (`ubuntu-latest` appears in the uv docs); `npx --yes`; a suitable Node version for mcpb 2.1.2 (no `engines` field published); how upload-artifact v7 lays out a multi-path artifact and how download-artifact v8 nests directories when no `name` is given (affects the `files:` globs); file permissions of the PyInstaller executable after an artifact round trip on Linux. For a stricter supply chain, pin every action by commit SHA as the uv docs do, and add `require-checksums: true` to setup-uv.
+**[Unverified]** in this workflow (not opened in this run): generic workflow syntax (`on`, `if: startsWith(...)`, `matrix`, `permissions`, `runner.os`, `github.ref_name`); runner labels `windows-latest` (`ubuntu-latest` appears in the uv docs); `npx --yes`; a suitable Node version for mcpb 2.1.2 (no `engines` field published); how upload-artifact v7 lays out a multi-path artifact and how download-artifact v8 nests directories when no `name` is given (affects the `files:` globs); file permissions of the PyInstaller executable after an artifact round trip on Linux. For a stricter supply chain, pin every action by commit SHA as the uv docs do, and add `require-checksums: true` to setup-uv.
 
 mcpb manifest facts relevant to what `pack` consumes (https://raw.githubusercontent.com/anthropics/mcpb/main/MANIFEST.md, **main branch**, not tied to npm 2.1.2):
 - "Four server types are supported": `node`, `python` (dependencies bundled in `server/lib` or `server/venv`), `binary` ("Pre-compiled executable with all dependencies included ... Completely self-contained"), and `uv` ("Python server using UV runtime (v0.4+)": `manifest_version: "0.4"`, `server.type = "uv"`, `entry_point`, a `pyproject.toml` in the bundle, "Must NOT include `server/lib/` or `server/venv/`", "dependencies ... installed by the host application using UV", "Handles compiled dependencies (pydantic, numpy, etc.)", bundle "~100 KB").
 - Binary example: `"mcp_config": {"command": "server/my-server", "args": [...], "env": {}}` with "For binaries, apps will automatically append `.exe` on Windows", `platform_overrides` for `win32`/`darwin`, and `compatibility.platforms`.
-- **Decision point D3:** PyInstaller one-folder + `binary` type gives one `.mcpb` per OS with no runtime needed. The `uv` type gives one small cross-platform `.mcpb` but relies on the host installing dependencies with uv (network at install time). **[검증 필요]**: whether `@anthropic-ai/mcpb@2.1.2` (published 2025-12-04) validates `manifest_version` "0.4"/`uv`; whether current Claude Desktop runs the `uv` type; whether a relative `command` such as `server/ringpepcert/ringpepcert` or `${__dirname}/server/ringpepcert/ringpepcert` is the right form for a one-folder binary.
+- **Decision point D3:** PyInstaller one-folder + `binary` type gives one `.mcpb` per OS with no runtime needed. The `uv` type gives one small cross-platform `.mcpb` but relies on the host installing dependencies with uv (network at install time). **[Unverified]**: whether `@anthropic-ai/mcpb@2.1.2` (published 2025-12-04) validates `manifest_version` "0.4"/`uv`; whether current Claude Desktop runs the `uv` type; whether a relative `command` such as `server/ringpepcert/ringpepcert` or `${__dirname}/server/ringpepcert/ringpepcert` is the right form for a one-folder binary.
 
 ---
 
@@ -920,7 +920,7 @@ Run: `uv run lint-imports` (alias `import-linter lint`).
 
 Verified semantics: `forbidden_modules` "may include root level external packages (i.e. `django`, but not `django.db.models`). If external packages are included, the top level configuration must have `include_external_packages = True`." `as_packages` defaults to true (subpackages included). `allow_indirect_imports` defaults to off, so a chain `cli -> something -> research` also breaks the contract. Optional keys: `ignore_imports = ["a.b -> c.d"]`, `unmatched_ignore_imports_alerting` (`error` default), `broken_contract_guidance`, top-level `exclude_type_checking_imports = true`. Wildcards: `*` one level, `**` recursive, must replace a whole module name. pre-commit: must be `language: system` "to allow Import Linter to analyze your packages from within a virtual environment" (or the published hook id `import-linter`).
 
-**[검증 필요]**: whether import-linter counts imports written inside function bodies; what it reports when a forbidden external package (e.g. `pyarrow`) is not imported anywhere in the codebase; behaviour when a listed source module does not exist yet.
+**[Unverified]**: whether import-linter counts imports written inside function bodies; what it reports when a forbidden external package (e.g. `pyarrow`) is not imported anywhere in the codebase; behaviour when a listed source module does not exist yet.
 
 ### 9.3 Ruff `TID251` (already in §3)
 
@@ -1010,11 +1010,11 @@ if __name__ == "__main__":
 ```
 Simpler variant: annotate `-> AnalysisEnvelope` and return the model; the SDK then puts the full JSON into both `content` and `structured_content`.
 
-**[검증 필요]** for this skeleton: (a) the `Annotated[CallToolResult, Model]` path publishes `output_schema` and validates as read from source; run a `tools/list` + `tools/call` test; (b) `structured_output=True` combined with a `CallToolResult` annotation; (c) `read_only_hint=True` is only truthful for tools that write no files; a tool that writes a report file needs different hints; (d) CPU-bound numpy work inside an `async def` tool blocks the event loop; either make the tool a plain `def` (thread, but then `await ctx.report_progress` is unavailable) or off-load with anyio's thread helper, whose API was not opened; (e) the constructor default `version=""` behaviour when omitted.
+**[Unverified]** for this skeleton: (a) the `Annotated[CallToolResult, Model]` path publishes `output_schema` and validates as read from source; run a `tools/list` + `tools/call` test; (b) `structured_output=True` combined with a `CallToolResult` annotation; (c) `read_only_hint=True` is only truthful for tools that write no files; a tool that writes a report file needs different hints; (d) CPU-bound numpy work inside an `async def` tool blocks the event loop; either make the tool a plain `def` (thread, but then `await ctx.report_progress` is unavailable) or off-load with anyio's thread helper, whose API was not opened; (e) the constructor default `version=""` behaviour when omitted.
 
 ---
 
-## 11. Consolidated [검증 필요] list
+## 11. Consolidated [Unverified] list
 
 1. hatchling `[build-system]` table (only relevant if uv_build is rejected).
 2. `license` field syntax; `wheel-exclude` glob to drop `ringpepcert/research` (D1).

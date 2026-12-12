@@ -22,8 +22,9 @@ ENV_OUTPUT_DIR = ENV_PREFIX + "OUTPUT_DIR"  # run folders go here instead of nex
 SCHEMA_CASE = "ringpepcert.case.v1"
 SCHEMA_ROLES = "ringpepcert.roles.v1"
 SCHEMA_BUNDLE = "ringpepcert.bundle.v1"
-SCHEMA_PAIRS = "ringpepcert.pairs.v1"
-SCHEMA_RESULT = "ringpepcert.result.v1"
+SCHEMA_PAIRS_V1 = "ringpepcert.pairs.v1"
+SCHEMA_PAIRS = "ringpepcert.pairs.v2"
+SCHEMA_RESULT = "ringpepcert.result.v2"
 
 # Folder created under the input folder when the caller does not choose an output folder.
 DEFAULT_OUTPUT_DIRNAME = "ringpepcert_out"
@@ -47,7 +48,7 @@ EVIDENCE_ONLY_C_STAR_A = C_STAR_A  # run without a bundle: same cutoff, no proba
 # depend on that segmentation: a bond through a linker chain counts as a closure, a segment
 # attached only by a link that closes no ring has no value (NaN), and when two closures are
 # equally near the lengths come from the first one declared.
-FEATURE_COLUMNS: tuple[str, ...] = (
+FEATURE_COLUMNS_V1: tuple[str, ...] = (
     "k_label_frac",  # k_label / n_poses  (B2 raw score)
     "k8_frac",  # k8 / n_poses
     "min_distance_A",
@@ -59,4 +60,16 @@ FEATURE_COLUMNS: tuple[str, ...] = (
     "seq_dist_to_closure",  # graph distance of the peptide residue to its nearest declared closure
     "closure_len_median_A",  # median over poses of that closure's atom-atom distance
     "closure_len_range_A",  # max - min over poses of that closure's atom-atom distance
+)
+
+# v2 preserves the original closure columns. The model-specific ring block is masked
+# on segmented peptides because their graph distance depends on chain segmentation.
+FEATURE_COLUMNS = FEATURE_COLUMNS_V1 + (
+    "n_heavy_pep",
+    "n_heavy_rec",
+    "ring_seq_dist",
+    "ring_len_median_A",
+    "ring_len_range_A",
+    "ring_feature_missing",
+    "near_closure_x_range",
 )

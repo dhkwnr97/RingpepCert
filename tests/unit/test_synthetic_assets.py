@@ -64,7 +64,7 @@ def test_example_generator_check_passes(example_script: ModuleType) -> None:
 def test_example_check_reports_changed_and_missing_files(
     example_script: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    out = tmp_path / "합성 예제 out"  # blanks and non-ASCII characters in the path must work
+    out = tmp_path / "café output"  # blanks and non-ASCII characters in the path must work
     assert example_script.main(["--out", str(out)]) == 0
     assert example_script.main(["--out", str(out), "--check"]) == 0
 
@@ -292,7 +292,8 @@ def test_synthetic_bundle_loads_and_is_labelled(settings: Settings) -> None:
     assert bundle.label_basis == "not_applicable"
     assert bundle.engines == ["synthetic-fixture"]  # cannot be chosen for a real engine
     assert (
-        bundle.notice.startswith("SYNTHETIC EXAMPLE BUNDLE") and "합성 예제용 번들" in bundle.notice
+        bundle.notice.startswith("SYNTHETIC EXAMPLE BUNDLE")
+        and "illustrative numbers" in bundle.notice
     )
     assert bundle.c_star_A == 4.5 and bundle.features == ["k_label_frac"]
 
@@ -331,15 +332,13 @@ def test_regression_edited_bundle_is_refused(tmp_path: Path) -> None:
 def test_regression_no_unlabelled_bundle_shipped() -> None:
     """Every built-in bundle carries the kind and label basis that say what its numbers are.
 
-    The built-in folder holds exactly two bundles: the synthetic example (a labelled
-    fixture) and the DEV-calibrated B2 baseline (kind baseline_b2_dev, label basis
-    provisional under amendment A5). Neither may read as a released model. A third file, or
-    one of the two with another label, fails here until this test is changed on purpose.
+    Both RING and the legacy B2 baseline retain provisional labels.
     """
     folder = builtin_bundle_dir()
     paths = sorted(folder.glob("*" + BUNDLE_SUFFIX))
     expected = {
         "b2-dev-protenix-v2-v1": ("baseline_b2_dev", "provisional"),
+        "rp-ring-dev-protenix-v2-s20261205": ("provisional_dev", "provisional"),
         SYNTHETIC_BUNDLE: ("synthetic_fixture", "not_applicable"),
     }
     assert [p.name for p in paths] == [name + BUNDLE_SUFFIX for name in sorted(expected)]

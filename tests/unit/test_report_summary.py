@@ -111,10 +111,10 @@ def test_withheld_order_status_then_support_then_distance() -> None:
     rows = [policy, unmapped_none, unscorable, unmapped_k1, unmapped_k4_far, unmapped_k4_near]
     result = CaseResult(header=_header(), scored=[], withheld=rows)
 
-    summary = make_report_summary(result, {}, top_n=5, withheld_n=4, lang="ko")
+    summary = make_report_summary(result, {}, top_n=5, withheld_n=4, lang="en")
     assert summary.withheld == [unmapped_k4_near, unmapped_k4_far, unmapped_k1, unmapped_none]
     assert summary.withheld_truncated is True
-    everything = make_report_summary(result, {}, top_n=5, withheld_n=25, lang="ko")
+    everything = make_report_summary(result, {}, top_n=5, withheld_n=25, lang="en")
     assert everything.withheld[-2:] == [unscorable, policy]
     assert everything.withheld_truncated is False
 
@@ -125,17 +125,17 @@ def test_truncation_flags_at_the_boundaries() -> None:
     result = CaseResult(header=_header(), scored=rows, withheld=held)
     files = {"report.html": "/runs/r/report.html", "result.json": "/runs/r/result.json"}
 
-    exact = make_report_summary(result, files, top_n=2, withheld_n=1, lang="ko")
+    exact = make_report_summary(result, files, top_n=2, withheld_n=1, lang="en")
     assert (exact.scored_truncated, exact.withheld_truncated) == (False, False)
     assert exact.report_path == "/runs/r/report.html" and exact.files == files
 
-    none = make_report_summary(result, {}, top_n=1, withheld_n=0, lang="ko")
+    none = make_report_summary(result, {}, top_n=1, withheld_n=0, lang="en")
     assert (len(none.scored), none.scored_truncated) == (1, True)
     assert (none.withheld, none.withheld_truncated) == ([], True)
     assert none.report_path is None
 
     empty = CaseResult(header=_header(), scored=[], withheld=[])
-    blank = make_report_summary(empty, {}, top_n=5, withheld_n=5, lang="ko")
+    blank = make_report_summary(empty, {}, top_n=5, withheld_n=5, lang="en")
     assert (blank.scored_truncated, blank.withheld_truncated) == (False, False)
 
 
@@ -151,7 +151,7 @@ def test_residue_sort_key_is_numeric_on_the_sequence_number() -> None:
     ]
 
 
-@pytest.mark.parametrize("lang", ["ko", "en"])
+@pytest.mark.parametrize("lang", ["en"])
 def test_interpretation_for_a_synthetic_bundle(lang: str) -> None:
     lines = interpretation_lines(_header(roles_source="inferred"), lang)
     text = "\n".join(lines)
@@ -168,7 +168,7 @@ def test_interpretation_for_a_synthetic_bundle(lang: str) -> None:
     assert "missing_pose_atoms" in text and "policy_min_poses" in text
 
 
-@pytest.mark.parametrize("lang", ["ko", "en"])
+@pytest.mark.parametrize("lang", ["en"])
 def test_interpretation_for_an_evidence_only_run(lang: str) -> None:
     header = _header(
         bundle_id=None,
@@ -209,7 +209,7 @@ def test_interpretation_states_a_provisional_label_basis_and_its_details() -> No
     assert any("holo_receptor_template_given" in line for line in lines)
 
 
-@pytest.mark.parametrize("lang", ["ko", "en"])
+@pytest.mark.parametrize("lang", ["en"])
 def test_regression_interpretation_invents_no_number(lang: str) -> None:
     """Every number in the sentences is a value of the header (no threshold, no performance)."""
     header = _header()
@@ -221,13 +221,12 @@ def test_regression_interpretation_invents_no_number(lang: str) -> None:
     assert found <= allowed, found - allowed
 
 
-def test_strings_have_the_same_keys_and_placeholders_in_both_languages() -> None:
-    assert set(STRINGS) == {"ko", "en"}
-    assert set(STRINGS["ko"]) == set(STRINGS["en"])
-    for key, korean in STRINGS["ko"].items():
-        fields_ko = {name for _, name, _, _ in Formatter().parse(korean) if name}
-        fields_en = {name for _, name, _, _ in Formatter().parse(STRINGS["en"][key]) if name}
-        assert fields_ko == fields_en, key
+def test_english_templates_use_named_fields() -> None:
+    assert set(STRINGS) == {"en"}
+    for key, template in STRINGS["en"].items():
+        assert template.strip(), key
+        for _, field, _, _ in Formatter().parse(template):
+            assert field is None or field.isidentifier(), key
 
 
 def test_reason_text_known_and_unknown_codes() -> None:
@@ -240,12 +239,12 @@ def test_reason_text_known_and_unknown_codes() -> None:
         "out_of_calibration_range",
         "roles_inferred",
     ]
-    for lang in ("ko", "en"):
+    for lang in ("en",):
         for code in known:
             assert reason_text(code, lang) not in ("", code)
         assert reason_text("future_code", lang) == "future_code"
-    # An unsupported language falls back to Korean rather than failing.
-    assert reason_text("missing_feature", "fr") == reason_text("missing_feature", "ko")
+    # An unsupported language falls back to English rather than failing.
+    assert reason_text("missing_feature", "fr") == reason_text("missing_feature", "en")
 
 
 def test_fmt_number_keeps_stored_digits() -> None:

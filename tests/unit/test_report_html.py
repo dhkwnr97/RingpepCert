@@ -98,7 +98,7 @@ def _evidence_only_result() -> CaseResult:
     return CaseResult(header=header, scored=[], withheld=rows)
 
 
-@pytest.mark.parametrize("lang", ["ko", "en"])
+@pytest.mark.parametrize("lang", ["en"])
 def test_renders_in_both_languages(lang: str) -> None:
     html = render_html(_synthetic_result(), lang)
 
@@ -114,7 +114,7 @@ def test_renders_in_both_languages(lang: str) -> None:
     assert "\r" not in html
 
 
-@pytest.mark.parametrize("lang", ["ko", "en"])
+@pytest.mark.parametrize("lang", ["en"])
 def test_synthetic_banner_states_that_numbers_are_illustrative(lang: str) -> None:
     html = render_html(_synthetic_result(), lang)
 
@@ -127,7 +127,7 @@ def test_synthetic_banner_states_that_numbers_are_illustrative(lang: str) -> Non
     assert html.index("banner-synthetic") < html.index("<h1>") < html.index("<table")
 
 
-@pytest.mark.parametrize("lang", ["ko", "en"])
+@pytest.mark.parametrize("lang", ["en"])
 def test_evidence_only_banner_and_no_probability_column_content(lang: str) -> None:
     html = render_html(_evidence_only_result(), lang)
 
@@ -181,7 +181,7 @@ def test_regression_markup_in_input_text_is_escaped() -> None:
     scored = _scored(f"B:7:{attack}")
     scored.flags.append('"><img src=x onerror=alert(1)>')
     withheld = _withheld(f'B:8:"{attack}')
-    html = render_html(CaseResult(header=header, scored=[scored], withheld=[withheld]), "ko")
+    html = render_html(CaseResult(header=header, scored=[scored], withheld=[withheld]), "en")
 
     assert "<script" not in html.lower()
     assert "<img" not in html.lower()
@@ -190,7 +190,7 @@ def test_regression_markup_in_input_text_is_escaped() -> None:
 
 
 @pytest.mark.parametrize("result", [_synthetic_result(), _evidence_only_result()])
-@pytest.mark.parametrize("lang", ["ko", "en"])
+@pytest.mark.parametrize("lang", ["en"])
 def test_report_is_self_contained(result: CaseResult, lang: str) -> None:
     html = render_html(result, lang).lower()
 
@@ -216,4 +216,4 @@ def test_tables_are_capped_with_a_note() -> None:
 
 
 def test_unsupported_language_falls_back_to_korean() -> None:
-    assert render_html(_synthetic_result(), "fr") == render_html(_synthetic_result(), "ko")
+    assert render_html(_synthetic_result(), "fr") == render_html(_synthetic_result(), "en")

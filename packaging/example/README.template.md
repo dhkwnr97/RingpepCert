@@ -1,31 +1,10 @@
-# RingpepCert {{VERSION}} — 합성 예제 입력 `cyc8_demo`
-
-이 폴더의 파일은 전부 합성 자료다. 좌표는 수식으로 만든 것이며 예측 엔진의 출력도 실험 구조도 아니다.
-설치한 RingpepCert가 동작하는지 확인하는 데만 쓴다. 여기서 나온 숫자는 어떤 실제 복합체에 대한
-근거도 아니다.
-
-## 내용물
-
-| 파일 | 내용 |
-|---|---|
-| `case.json` | 입력 선언: 포즈와 요약 파일 이름, 사슬 역할(펩타이드 H, 수용체 A), 머리-꼬리 폐환 |
-| `pose_0.cif` ~ `pose_4.cif` | 포즈 다섯 개. 머리-꼬리로 닫힌 8잔기 펩타이드와 30잔기 수용체 |
-| `summary_0.json` ~ `summary_4.json` | 포즈별 순위 점수(지어낸 값) |
-
-## 설치 확인에 쓰는 법
-
-1. 이 압축 파일을 허용 폴더(따로 정하지 않았으면 Downloads, Documents, Desktop) 안에 푼다.
-2. 채팅에서 `cyc8_demo` 폴더의 절대 경로를 주고 요청한다.
-   예: "`C:\Users\me\Downloads\cyc8_demo` 폴더의 입력 파일을 분석해 줘".
-3. 답이 아래와 같으면 설치가 된 것이다.
-   - 맨 앞에 모델 번들이 합성 예제(`synthetic_fixture`)이고 확률이 실제 복합체에 대한 근거가 아니라는
-     안내가 나온다.
-   - 후보 잔기쌍 133개가 모두 채점되고 보류된 쌍은 0개다.
-   - `p_contact` 값은 0.02, 0.1, 0.25, 0.45, 0.65, 0.8 가운데 하나다. 다섯 포즈 가운데 몇 개에서
-     접촉했는지에 따라 손으로 정해 둔 예시 숫자다.
-   - `cyc8_demo/ringpepcert_out/<run_id>/report.html`이 생긴다.
-
-압축을 푸는 방법에 따라 `cyc8_demo` 폴더가 압축 파일 이름과 같은 폴더 안에 들어갈 수 있다. 그때는 그 바깥
-폴더의 경로를 주어도 된다.
+# RingpepCert {{VERSION}} synthetic example
 
 {{BUNDLE_NOTE}}
+
+Extract this archive under Documents. Select the entire `cyc8_demo` directory, which
+contains a manifest, five poses and their summaries. Ask your client to validate the
+folder, run the analysis and open the report. The expected bundle ID is
+`synthetic-fixture-v1`. All coordinates are fictional. Expect 133 scored pairs with values drawn from
+0.02, 0.1, 0.25, 0.45, 0.65 and 0.8. The reported probabilities
+demonstrate the interface and have no scientific interpretation.

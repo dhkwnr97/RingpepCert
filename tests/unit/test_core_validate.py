@@ -130,6 +130,7 @@ def test_shipped_bundles_ask_for_the_condition_of_a_protenix_folder(
     assert "unknown = " in question.text and "evidence-only" in question.text
     assert {b.bundle_id: b.compatible for b in asked.bundles} == {
         B2_BUNDLE: False,
+        "rp-ring-dev-protenix-v2-s20261205": False,
         SYNTHETIC_BUNDLE: False,
     }
     assert "condition" in next(b.why_not or "" for b in asked.bundles if b.bundle_id == B2_BUNDLE)
@@ -139,7 +140,11 @@ def test_shipped_bundles_ask_for_the_condition_of_a_protenix_folder(
         assert phrase not in joined(asked.warnings) + question.text + asked.next_step
 
     holo = core.validate_case(str(protenix_copy), settings=settings, condition=HOLO)
-    assert (holo.status, holo.default_bundle, holo.condition) == ("supported", B2_BUNDLE, HOLO)
+    assert (holo.status, holo.default_bundle, holo.condition) == (
+        "supported",
+        "rp-ring-dev-protenix-v2-s20261205",
+        HOLO,
+    )
     assert holo.case_handle is not None
 
     unknown = core.validate_case(str(protenix_copy), settings=settings, condition="unknown")

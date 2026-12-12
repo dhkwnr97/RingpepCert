@@ -215,7 +215,7 @@ def test_claude_plugin_layout(dist: Path) -> None:
     assert keys == ["name", "description", "license", "compatibility", "metadata"]
     assert "license: MIT" in front
     description = next(line for line in front if line.startswith("description:"))
-    for phrase in ("고리형 펩타이드 접촉 분석", "RingpepCert", "입력 파일을 분석해 줘"):
+    for phrase in ("cyclic peptide", "RingpepCert", "contact report"):
         assert phrase in description
     assert re.search(r"\$\d", text) is None
     assert all(tool in text for tool in TOOLS)
@@ -232,7 +232,7 @@ def test_codex_layout(dist: Path) -> None:
     readme = data["README.md"].decode("utf-8")
     assert "{{" not in readme
     # The step the user follows names the quoting rule, not only the template comments.
-    assert "작은따옴표" in readme
+    assert "single quotes" in readme
     assert "uv run --directory" in readme  # the pre-download step
 
 
@@ -831,7 +831,7 @@ def test_example_archive_layout(dist: Path, example_dir: Path) -> None:
 
     readme = data["cyc8_demo/README.md"].decode("utf-8")
     assert "{{" not in readme and project["version"] in readme
-    assert "합성" in readme and "synthetic_fixture" in readme
+    assert "synthetic" in readme and "synthetic_fixture" in readme
 
 
 @pytest.mark.regression
@@ -927,14 +927,22 @@ def test_descriptions_state_what_the_built_in_bundles_give(
     evaluated on TEST, provisional labels. Old behaviour (0.1.0): the synthetic-only sentence.
     """
     kinds = build_dist.builtin_bundle_kinds("ringpepcert")
-    assert set(kinds.values()) == {"synthetic_fixture", "baseline_b2_dev"}  # this test's state
-    assert build_dist.read_project().bundle_kinds == {"synthetic_fixture", "baseline_b2_dev"}
+    assert set(kinds.values()) == {
+        "synthetic_fixture",
+        "baseline_b2_dev",
+        "provisional_dev",
+    }  # this test's state
+    assert build_dist.read_project().bundle_kinds == {
+        "synthetic_fixture",
+        "baseline_b2_dev",
+        "provisional_dev",
+    }
     sentence, note = build_dist.bundle_state_texts(kinds.values())
-    assert sentence == build_dist.B2_BASELINE_SENTENCE and note == build_dist.B2_BASELINE_NOTE_KO
+    assert sentence == build_dist.RING_SENTENCE and note == build_dist.RING_NOTE
     for phrase in ("Protenix-v2", "template", "DEV", "not evaluated on TEST", "provisional"):
         assert phrase in sentence, phrase
     assert "no probabilities" in sentence  # what every other real prediction gets
-    for phrase in ("Protenix-v2", "DEV", "TEST", "provisional", "합성 예제"):
+    for phrase in ("Protenix-v2", "DEV", "TEST", "provisional", "synthetic example"):
         assert phrase in note, phrase
 
     extension = _read(_one(dist, "*-uv.mcpb"))
@@ -951,7 +959,7 @@ def test_descriptions_state_what_the_built_in_bundles_give(
         assert build_dist.SYNTHETIC_ONLY_SENTENCE not in description
     for readme in (plugin["README.md"], codex["README.md"], example["cyc8_demo/README.md"]):
         text = readme.decode("utf-8")
-        assert note in text and build_dist.SYNTHETIC_ONLY_NOTE_KO not in text
+        assert note in text and build_dist.SYNTHETIC_ONLY_NOTE not in text
         assert "{{" not in text
 
     # The self-contained build has its own manifest template; a stand-in for the
@@ -997,7 +1005,7 @@ def test_bundle_state_sentence_follows_the_bundle_kinds(
         "Text. " + build_dist.SYNTHETIC_ONLY_SENTENCE
     )
     assert build_dist.fill_tokens(template, synthetic, Path("t")) == (
-        f"a\n\n{build_dist.SYNTHETIC_ONLY_NOTE_KO}\n\nb {project.version}\n"
+        f"a\n\n{build_dist.SYNTHETIC_ONLY_NOTE}\n\nb {project.version}\n"
     )
     both = dataclasses.replace(
         project, bundle_kinds=frozenset({"synthetic_fixture", "baseline_b2_dev"})
@@ -1005,7 +1013,7 @@ def test_bundle_state_sentence_follows_the_bundle_kinds(
     assert build_dist.with_bundle_state("Text.", both) == (
         "Text. " + build_dist.B2_BASELINE_SENTENCE
     )
-    assert build_dist.B2_BASELINE_NOTE_KO in build_dist.fill_tokens(template, both, Path("t"))
+    assert build_dist.B2_BASELINE_NOTE in build_dist.fill_tokens(template, both, Path("t"))
     # The B2 note speaks of the synthetic example too, so B2 alone has no sentence yet.
     alone = dataclasses.replace(project, bundle_kinds=frozenset({"baseline_b2_dev"}))
     with pytest.raises(build_dist.BuildError, match="no description sentence"):
@@ -1024,7 +1032,7 @@ def test_regression_skill_description_must_stay_plain_yaml(
     folder = tmp_path / "ringpepcert-contact-report"
     folder.mkdir()
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
-    sentence = build_dist.B2_BASELINE_SENTENCE
+    sentence = build_dist.RING_SENTENCE
     assert text.count(sentence) == 1
     (folder / "SKILL.md").write_text(
         text.replace(sentence, "This version ships an example only: no probabilities."),
@@ -1039,9 +1047,9 @@ def test_install_guide_names_every_release_file_and_the_first_start_step() -> No
     """docs/INSTALL.md follows the build: the four files, the check step, the pre-download."""
     guide = (REPO_ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8")
     for suffix in ("-uv.mcpb", "-claude-plugin.zip", "-codex.zip", "-example-cyc8_demo.zip"):
-        assert f"ringpepcert-<버전>{suffix}" in guide, suffix
-    assert "설치 확인" in guide
-    assert "uv run --directory <푼 폴더의 절대 경로>/server server.py" in guide
+        assert f"ringpepcert-<version>{suffix}" in guide, suffix
+    assert "Verify installation" in guide
+    assert "uv run --directory <absolute-path>/server server.py" in guide
     assert "--update-lock" in guide
 
 

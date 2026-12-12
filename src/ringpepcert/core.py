@@ -52,6 +52,7 @@ from .names import (
     DEFAULT_OUTPUT_DIRNAME,
     EVIDENCE_ONLY_C_STAR_A,
     PACKAGE_NAME,
+    SCHEMA_RESULT,
     TOOL_NAME,
 )
 from .predict import (
@@ -729,6 +730,7 @@ def _reusable_run(
     if (
         header.case_handle != case_handle
         or header.bundle_sha256 != bundle_sha256
+        or header.schema_version != SCHEMA_RESULT
         or header.tool_version != __version__
     ):
         logger.info(
@@ -977,6 +979,9 @@ def analyze_case(
             bundle_kind=bundle.bundle_kind if bundle else None,
             bundle_sha256=digest,
             bundle_notice=bundle.notice if bundle else None,
+            bundle_engines=bundle.engines if bundle else [],
+            bundle_conditions=bundle.conditions if bundle else [],
+            bundle_training=bundle.training if bundle else {},
             label_basis=bundle.label_basis if bundle else None,
             label_basis_detail=bundle.label_basis_detail if bundle else {},
             candidate_count=len(table),

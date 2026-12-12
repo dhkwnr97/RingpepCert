@@ -53,8 +53,7 @@ DEFAULT_OUT = Path(__file__).resolve().parents[1] / "src" / "ringpepcert" / "dat
 
 NOTICE = (
     "SYNTHETIC EXAMPLE BUNDLE: these probabilities are illustrative numbers that were "
-    "written by hand. They carry no performance evidence and must not be used for decisions. "
-    "합성 예제용 번들입니다. 확률은 손으로 적은 예시 숫자이며 성능 근거가 없으므로 판단에 쓰면 안 됩니다."
+    "written by hand. They carry no performance evidence and must not be used for decisions."
 )
 
 # k_label / 5 for k_label = 0..5, and the hand-written value reported for each.

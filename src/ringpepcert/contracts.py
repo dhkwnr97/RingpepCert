@@ -18,10 +18,11 @@ from .names import (
     C_STAR_A,
     CANDIDATE_RADIUS_A,
     FEATURE_COLUMNS,
+    FEATURE_COLUMNS_V1,
     N_POSES,
     SCHEMA_BUNDLE,
     SCHEMA_CASE,
-    SCHEMA_PAIRS,
+    SCHEMA_PAIRS_V1,
     SCHEMA_RESULT,
     SCHEMA_ROLES,
 )
@@ -190,6 +191,7 @@ class LogisticScorer(_BundleModel):
     coef: list[float]
     mean: list[float]
     scale: list[float]
+    fill: list[float | None] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class IsotonicCalibrator(_BundleModel):
@@ -231,7 +233,7 @@ class Bundle(_BundleModel):
     Stored as plain JSON so that it can be inspected and hashed; no pickles.
     """
 
-    schema_version: Literal["ringpepcert.bundle.v1"] = SCHEMA_BUNDLE
+    schema_version: Literal["ringpepcert.bundle.v1", "ringpepcert.bundle.v2"] = SCHEMA_BUNDLE
     bundle_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,80}$")
     bundle_kind: BundleKind
     label_basis: LabelBasis
@@ -246,7 +248,8 @@ class Bundle(_BundleModel):
     n_poses: int = N_POSES
     candidate_radius_A: float = CANDIDATE_RADIUS_A
     c_star_A: float = Field(gt=0, le=CANDIDATE_RADIUS_A)
-    feature_schema: Literal["ringpepcert.pairs.v1"] = SCHEMA_PAIRS
+    # Existing builders omit this field. New models must explicitly opt in to v2.
+    feature_schema: Literal["ringpepcert.pairs.v1", "ringpepcert.pairs.v2"] = SCHEMA_PAIRS_V1
     features: list[str] = Field(
         min_length=1, description="Feature columns, in the order the scorers expect."
     )
@@ -262,9 +265,13 @@ class Bundle(_BundleModel):
             raise ValueError("n_poses and candidate_radius_A are fixed by the preregistration")
         if self.c_star_A != C_STAR_A:
             raise ValueError(f"c_star_A is fixed at {C_STAR_A} by the preregistration")
-        unknown = [name for name in self.features if name not in FEATURE_COLUMNS]
+        v2 = self.schema_version == "ringpepcert.bundle.v2"
+        if v2 != (self.feature_schema == "ringpepcert.pairs.v2"):
+            raise ValueError("Bundle and feature schema versions must agree")
+        columns = FEATURE_COLUMNS_V1 if self.feature_schema == SCHEMA_PAIRS_V1 else FEATURE_COLUMNS
+        unknown = [name for name in self.features if name not in columns]
         if unknown:
-            raise ValueError(f"features not defined by {SCHEMA_PAIRS}: {unknown}")
+            raise ValueError(f"features not defined by {self.feature_schema}: {unknown}")
         if len(set(self.features)) != len(self.features):
             raise ValueError("a feature is listed twice")
         for m in self.members:
@@ -276,6 +283,21 @@ class Bundle(_BundleModel):
                 n = len(self.features)
                 if not (len(s.coef) == len(s.mean) == len(s.scale) == n):
                     raise ValueError("logistic scorer arrays must match the number of features")
+                if v2:
+                    allowed = {"ring_seq_dist", "ring_len_median_A", "ring_len_range_A"}
+                    if (
+                        s.fill is None
+                        or len(s.fill) != n
+                        or any(
+                            (value is not None) != (name in allowed)
+                            for name, value in zip(self.features, s.fill, strict=True)
+                        )
+                    ):
+                        raise ValueError(
+                            "v2 fill must match features and only impute ring measurements"
+                        )
+                elif s.fill is not None:
+                    raise ValueError("v1 does not support imputation")
                 if any(v <= 0 for v in s.scale):
                     raise ValueError("scale must be positive")
         return self
@@ -395,7 +417,7 @@ class PoseAgreement(_Model):
 
 
 class ResultHeader(_Model):
-    schema_version: Literal["ringpepcert.result.v1"] = SCHEMA_RESULT
+    schema_version: Literal["ringpepcert.result.v1", "ringpepcert.result.v2"] = SCHEMA_RESULT
     run_id: str
     tool_version: str
     created: str
@@ -414,6 +436,9 @@ class ResultHeader(_Model):
     bundle_kind: BundleKind | None
     bundle_sha256: str | None
     bundle_notice: str | None
+    bundle_engines: list[str] = Field(default_factory=list)
+    bundle_conditions: list[str] = Field(default_factory=list)
+    bundle_training: dict[str, str | int | float | list[str]] = Field(default_factory=dict)
     label_basis: LabelBasis | None
     label_basis_detail: dict[str, str | int | float] = Field(default_factory=dict)
     candidate_count: int

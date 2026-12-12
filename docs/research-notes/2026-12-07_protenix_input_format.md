@@ -62,7 +62,7 @@ f"{sample_name}_full_data_sample_{rank}.json"      # only if need_atom_confidenc
 **Docs disagree with code/data.** PX-docs "Format of the model output" shows
 `<name>/<seed>/<name>_<seed>_sample_0.cif` and `<name>_<seed>_summary_confidence_sample_0.json`. The on-disk DEV data and
 PX-dumper both use `<name>/seed_<seed>/predictions/<name>_sample_<k>.cif` (no seed in the file name). The discovery
-routine must accept both. [검증 필요: whether any released Protenix version really writes the documented `<name>_<seed>_...` form.]
+routine must accept both. [Unverified: whether any released Protenix version really writes the documented `<name>_<seed>_...` form.]
 
 ### 1.3 The index k is a RANK, not a diffusion sample index
 
@@ -116,7 +116,7 @@ Excerpt (9CDZ_B sample 0):
 - `chain_pair_pae_mean` is not symmetric (9CDZ_B: [0][1]=3.76, [1][0]=5.00).
 - `chain_gpde, chain_pair_gpde` exist in the local Protenix-2.0.0 source; `chain_pair_pae_mean` / `chain_pair_pae_min`
   do **not** occur anywhere in `refgitrepos\Protenix-2.0.0` (grep, 0 hits) and are not in PX-docs.
-  [검증 필요: exact Protenix build/commit that produced the PRETZEL outputs.] The adapter should require only
+  [Unverified: exact Protenix build/commit that produced the PRETZEL outputs.] The adapter should require only
   `ranking_score, iptm, ptm, plddt, has_clash` + per-chain arrays it actually uses, and tolerate extra/missing keys.
 
 ### 1.5 full_data_sample_0 JSON (keys and shapes only)
@@ -198,9 +198,9 @@ ptnr1_label_seq_id ptnr2_label_seq_id ptnr1_label_atom_id ptnr2_label_atom_id pd
   same-chain backbone C-N bonds (351 extra rows, all of that type). In the inspected files the extra rows are the peptide
   bonds where at least one partner is a non-standard residue (9UPJ_C rows 1-10: `DAL 1 C - MLE 2 N` ... `MLE 10 C - ALA 11 N`;
   standard-standard neighbours are not listed, e.g. 9CDZ_B has only the closure row).
-  [검증 필요: the exact biotite rule; PX-utils just calls `pdbx.set_structure(cif, atom_array, include_bonds=False)` after
+  [Unverified: the exact biotite rule; PX-utils just calls `pdbx.set_structure(cif, atom_array, include_bonds=False)` after
   `pdbx.convert._filter_bonds(atom_array, "inter")`.]
-- A linear, all-standard input with no declared bond will presumably have no `_struct_conn` at all -> treat absence as "no declared bonds", not as an error. [검증 필요: not observed, every DEV case has >= 1 bond.]
+- A linear, all-standard input with no declared bond will presumably have no `_struct_conn` at all -> treat absence as "no declared bonds", not as an error. [Unverified: not observed, every DEV case has >= 1 bond.]
 
 ### 2.3 Geometry caveats measured on DEV poses
 
@@ -349,7 +349,7 @@ Semantics:
   {"positions":[5,6,7,8],"sequence":"WPTY","modifications":[[1,"FTR"],[4,"0A1"]]}]` — positions 1, 4, 9 became ligand entities (SIN, A1CHA, 3WX).
 - `build.ligands[j]` <-> j-th `ligand` entity; `position` is the peptide position it replaced, or null for a true external linker/cap.
 - `build.targets[].chain` is the **author** chain of the receptor (8DS7_M: `H`, `L`), while `chain_map.ref_receptor_chains` is label (`A,B`).
-  (`docs/01_data_v3.md` §"사슬과 잔기 주소 지정" documents the same trap.)
+  (`docs/01_data_v3.md` §"Chain and residue identifiers" documents the same trap.)
 - `build.inter_bonds[].subtype` vocabulary (from `...\PRETZEL-main\dataset_curation\cyclization_classes.json`): `side-chain, linker, head-to-tail,
   disulfide, head-to-tail disulfide, macrocycle amide, macrocycle backbone, chain amide, backbone, n-terminal cap, c-terminal cap`.
   Ring-closing ones map to methods `stapled`, `head to tail (backbone amide)`, `inner disulfide`, `head to tail (disulfide)`; the caps,
@@ -380,7 +380,7 @@ keys `(chain, seqid, comp_id, atom)`; (e) which of those bonds close a ring and 
 | ring-closing vs cap | **yes**, by graph: build residue-level graph (sequence adjacency + declared bonds); a declared bond closes a ring iff it is not a bridge of that graph (7ZRR_B: three `SG-ZBR` bonds lie on cycles; `GLY16.C-NH2.N` is a bridge = cap) | same | `subtype` (caps named explicitly) |
 | modified residue positions | **yes** (`label_comp_id` on ATOM rows; `_chem_comp.mon_nstd_flag = n`) | `modifications[].ptmType/ptmPosition` | `build.segments[].modifications` |
 | engine = Protenix | weak: data block suffix `_predicted_by_protenix` | — | folder name `..._Protenix`, `chain_map.model` |
-| engine version / checkpoint / flags | **no** | **no** (config has no version field) | no. [검증 필요] |
+| engine version / checkpoint / flags | **no** | **no** (config has no version field) | no. [Unverified] |
 | condition "receptor template given" | **no** | yes: receptor `templatesPath` non-empty (flag use not recorded) | `docs/01_data_v3.md` audit |
 | MSA use | no | yes (`pairedMsaPath` / `unpairedMsaPath`) | — |
 | mapping model chain/residue -> experimental chain/residue (research labels only, not needed at inference) | no | no | `chain_map.ref_*` (label_asym_id) + `build.residues[].key -> label_seq_id` + gt_templates file name |
@@ -512,7 +512,7 @@ Simplest case for contrast (9CDZ_B): `peptide.polymer_chains=[H]`, `component_ch
 - gemmi: per its docs, `Chain.name` corresponds to `_atom_site.auth_asym_id`, `Residue.subchain` is `label_asym_id`, `Residue.seqid.num` vs `Residue.label_seq`,
   `Residue.het_flag` is `A`/`H` from `group_PDB` (https://github.com/project-gemmi/gemmi/blob/master/docs/mol.rst, fetched via Context7 `/project-gemmi/gemmi`).
   Because label == auth in these poses either works; use `subchain`/`label_seq` as the declared key and assert equality with `Chain.name`/`seqid.num`.
-  [검증 필요: gemmi was not importable in this session (Windows Python 3.13 and WSL system Python both lack it), so nothing was run through gemmi.
+  [Unverified: gemmi was not importable in this session (Windows Python 3.13 and WSL system Python both lack it), so nothing was run through gemmi.
   In particular confirm that `Structure.connections` is populated from a `_struct_conn` that has only `ptnr*_label_*` columns and, for single-bond files,
   the non-loop form; safest is to read `_struct_conn` from `gemmi.cif` block directly.]
 
@@ -522,7 +522,7 @@ Simplest case for contrast (9CDZ_B): `peptide.polymer_chains=[H]`, `component_ch
 
 - Every chain is numbered **1..n contiguously** (`label_seq_id == auth_seq_id`); true for 360/360 polymer chains and 142/142 ligand chains in DEV.
 - Polymer chains: seqid = position in the config `sequence` string. All residues of the config sequence are present (pose residue count == `len(sequence)` in the 5 detailed cases), including receptor residues that are unobserved in the crystal.
-  `docs/01_data_v3.md` line 39 records "포즈의 seqid = 참조의 label_seq_id" for receptors.
+  `docs/01_data_v3.md` line 39 records "pose seqid = reference label_seq_id" for receptors.
 - Peptide numbering is **model-side**, not deposition-side: 7ZRR_B deposited B 2..17 -> pose H 1..16. For multi-segment peptides each segment restarts at 1:
   10SB_D deposited positions 1-10 -> `B`(SIN,1), `H` 1-2 (ALA, 2RA), `C`(A1CHA,1), `I` 1-4 (FTR, PRO, THR, 0A1), `D`(3WX,1), plus external `E`(A1C8P), `F`(GOA).
 - Non-standard residues inside a `proteinChain` (`modifications`): written as **`ATOM`** rows in the polymer chain with the CCD `label_comp_id` at the modified position
@@ -588,7 +588,7 @@ Simplest case for contrast (9CDZ_B): `peptide.polymer_chains=[H]`, `component_ch
 
 ---
 
-## 11. Open items — [검증 필요]
+## 11. Open items — [Unverified]
 
 1. Exact Protenix build/commit, checkpoint and CLI flags (incl. `--use_template true`, `--need_atom_confidence`) used for the PRETZEL outputs; evidence of a non-2.0.0 build: summary keys `chain_pair_pae_mean/min`.
 2. Whether any Protenix release writes the documented `<name>_<seed>_sample_k.cif` naming.

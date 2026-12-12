@@ -122,7 +122,7 @@ def test_sha256_helpers(tmp_path: Path) -> None:
 
 
 def test_load_case_reads_five_poses_and_maps_hashes(tmp_path: Path) -> None:
-    folder = tmp_path / "사례 폴더 1"  # Korean characters and a space in the path
+    folder = tmp_path / "café cases 1"  # non-ASCII characters and a space in the path
     manifest = make_case(folder)
     case = load_case(manifest, folder)
 

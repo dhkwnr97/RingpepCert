@@ -262,14 +262,14 @@ def test_bundle_rejects_c_star_above_candidate_radius() -> None:
 
 
 def test_bundle_rejects_features_outside_the_pair_schema() -> None:
-    """Every name in ``features`` must be a column of ``ringpepcert.pairs.v1``, once.
+    """Every name in ``features`` must be a column of the declared pair schema, once.
 
     The old check compared the scorer's feature with the bundle's own list only, so a
     bundle could be consistent in itself and still name a column the pair table does not
     have; it loaded, became the default by kind, and failed with KeyError when scored.
     """
     assert pair_types.FEATURE_COLUMNS is FEATURE_COLUMNS  # one definition, re-exported
-    assert len(FEATURE_COLUMNS) == len(set(FEATURE_COLUMNS)) == 11
+    assert len(FEATURE_COLUMNS) == len(set(FEATURE_COLUMNS)) == 18
 
     def one_feature(name: str) -> dict[str, Any]:
         member = {
@@ -278,11 +278,24 @@ def test_bundle_rejects_features_outside_the_pair_schema() -> None:
         }
         return _bundle_fields(features=[name], members=[member])
 
+    for name in FEATURE_COLUMNS[:11]:
+        assert Bundle(**one_feature(name), feature_schema="ringpepcert.pairs.v1").features == [name]
+    for name in FEATURE_COLUMNS[11:]:
+        with pytest.raises(ValidationError, match="not defined by ringpepcert.pairs.v1"):
+            Bundle(**one_feature(name), feature_schema="ringpepcert.pairs.v1")
     for name in FEATURE_COLUMNS:  # each defined column is usable on its own
-        assert Bundle(**one_feature(name)).features == [name]
-    assert Bundle(**_bundle_fields(features=list(FEATURE_COLUMNS))).features == list(
-        FEATURE_COLUMNS
-    )
+        assert Bundle(
+            **one_feature(name),
+            schema_version="ringpepcert.bundle.v2",
+            feature_schema="ringpepcert.pairs.v2",
+        ).features == [name]
+    assert Bundle(
+        **_bundle_fields(
+            features=list(FEATURE_COLUMNS),
+            schema_version="ringpepcert.bundle.v2",
+            feature_schema="ringpepcert.pairs.v2",
+        )
+    ).features == list(FEATURE_COLUMNS)
 
     # Self-consistent, but not a column of the schema. Names are compared exactly.
     for name in ("plddt_mean", "K_label_frac", "k_label_frac ", ""):

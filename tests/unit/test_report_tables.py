@@ -127,7 +127,7 @@ def _read(path: str) -> list[list[str]]:
 
 
 def test_write_tables_files_headers_and_number_format(tmp_path: Path) -> None:
-    run_dir = tmp_path / "실행 폴더 1" / "run a"
+    run_dir = tmp_path / "café runs 1" / "run a"
     files = write_tables(_result(), _table(), run_dir)
 
     assert list(files) == list(RESULT_FILES[:5])

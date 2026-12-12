@@ -131,6 +131,23 @@ def _case_rows(h: ResultHeader, lang: str) -> list[tuple[str, str]]:
             ),
         ),
     ]
+    if h.bundle_engines:
+        rows.append((t["row_supported_engines"], ", ".join(h.bundle_engines)))
+    if h.bundle_conditions:
+        rows.append((t["row_supported_conditions"], ", ".join(h.bundle_conditions)))
+    if h.bundle_training:
+        keys = (
+            "arm",
+            "seed",
+            "dev_cases_in_table",
+            "n_groups",
+            "n_rows",
+            "oof_brier",
+            "selected_penalty",
+        )
+        summary = ", ".join(f"{k}={h.bundle_training[k]}" for k in keys if k in h.bundle_training)
+        if summary:
+            rows.append((t["row_training"], summary))
     if h.unmapped_residues:
         shown = h.unmapped_residues[:MAX_UNMAPPED_SHOWN]
         more = len(h.unmapped_residues) - len(shown)
@@ -248,7 +265,7 @@ def _context(result: CaseResult, lang: str) -> dict[str, Any]:
 
 
 def render_html(result: CaseResult, lang: str) -> str:
-    """Return the report of one run as a complete HTML document in ``lang`` ("ko" or "en").
+    """Return the report of one run as a complete HTML document in ``lang`` (English).
 
     An unsupported language falls back to Korean. The tables show at most
     ``MAX_TABLE_ROWS`` rows each and say so when rows were left out.

@@ -233,6 +233,26 @@ def test_regression_boundary_is_inclusive() -> None:
 # --------------------------------------------------------------------------- features
 
 
+def test_model_ring_columns_and_segment_mask():
+    """Six residues, closure 1 to 6. Distances 0,1,2,2,1,0, range 4 per pair."""
+    poses = _line_poses([[2, 3, 4, 5, 6]] * 6)
+    feat = _featurize(poses, SIX_RING_ROLES).features
+    assert feat["ring_seq_dist"].tolist() == [0, 1, 2, 2, 1, 0]
+    assert feat["near_closure_x_range"].tolist() == [4, 4, 0, 0, 4, 4]
+    assert feat["ring_len_median_A"].tolist() == [500] * 6
+    assert not feat["ring_len_range_A"].any()
+    assert not feat["ring_feature_missing"].any()
+    for pose in poses:
+        pose.residues[2] = ResidueKey("Q", 3, "", "ALA")
+    roles = SIX_RING_ROLES.model_copy(update={"peptide_chains": ["P", "Q"]})
+    segmented = _featurize(poses, roles).features
+    for col in ("ring_seq_dist", "ring_len_median_A", "ring_len_range_A"):
+        assert np.isnan(segmented[col]).all()
+    assert segmented["ring_feature_missing"].all()
+    assert not segmented["near_closure_x_range"].any()
+    assert np.isfinite(segmented["seq_dist_to_closure"]).any()
+
+
 def test_featurize_hand_computed_case() -> None:
     d = [3.0, 3.5, 4.5, 8.0, 9.0]
     poses = _line_poses([d], n_atoms=2, scores=[0.1, 0.9, 0.5, 0.3, 0.2])
@@ -256,6 +276,10 @@ def test_featurize_hand_computed_case() -> None:
         "rank1_distance_A": 3.5,  # pose 1 has the highest ranking score
         # atom pairs are d, d+1, d+1, d+2 apart: 3, 3, 1, 0, 0 of them within 4.5 -> median 1
         "n_atom_pairs_cstar_median": 1.0,
+        "n_heavy_pep": 2.0,
+        "n_heavy_rec": 2.0,
+        "ring_feature_missing": 1.0,
+        "near_closure_x_range": 0.0,
     }
     for name, value in expected.items():
         assert table.features[name].tolist() == [value], name

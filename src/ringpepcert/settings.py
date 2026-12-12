@@ -32,8 +32,8 @@ from .names import (
     TOOL_NAME,
 )
 
-SUPPORTED_LANGS = ("ko", "en")
-DEFAULT_LANG = "ko"
+SUPPORTED_LANGS = ("en",)
+DEFAULT_LANG = "en"
 
 
 @dataclass(frozen=True)

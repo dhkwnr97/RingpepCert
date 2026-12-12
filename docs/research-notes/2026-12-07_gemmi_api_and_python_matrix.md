@@ -1,7 +1,7 @@
 # P1 — gemmi / scipy / numpy API confirmation and Python-version matrix
 
 Date of check: 2026-12-07. Everything below was read in this run from the cited source.
-Nothing is stated from memory. Items that could not be confirmed are tagged **[검증 필요]**.
+Nothing is stated from memory. Items that could not be confirmed are tagged **[Unverified]**.
 
 Verification levels used in this report:
 
@@ -57,7 +57,7 @@ Wheel tags of 0.7.5 (from the file list):
 - Build from source (docs/install.rst at v0.7.5): if no wheel matches, pip compiles from source; this "requires a C++ compiler that supports C++17" (gemmi docs/install.rst). Build backend is `scikit-build-core` with `nanobind >=2.4` (`pyproject.toml` at v0.7.5).
 - Python 3.15 status: released 2026-10-09, latest 3.15.2 (`https://endoflife.date/api/python.json`).
 
-**[검증 필요]** whether gemmi 0.7.5 actually compiles on CPython 3.15 (nanobind compatibility) — not tried.
+**[Unverified]** whether gemmi 0.7.5 actually compiles on CPython 3.15 (nanobind compatibility) — not tried.
 
 ---
 
@@ -119,7 +119,7 @@ id, ?group_PDB, type_symbol, ?label_atom_id, label_alt_id, ?label_comp_id, label
 | Concern | API | Level |
 |---|---|---|
 | Unknown extension | `format=gemmi.CoorFormat.Detect` or `gemmi.CoorFormat.Mmcif` | DOC |
-| Keep the parsed CIF for raw categories without parsing twice | `save_doc=` argument exists (type `cif.Document`) | SRC for the signature; behaviour **[검증 필요]**. Safe alternative: `doc = gemmi.cif.read(path); st = gemmi.make_structure_from_block(doc[0])` (DOC). |
+| Keep the parsed CIF for raw categories without parsing twice | `save_doc=` argument exists (type `cif.Document`) | SRC for the signature; behaviour **[Unverified]**. Safe alternative: `doc = gemmi.cif.read(path); st = gemmi.make_structure_from_block(doc[0])` (DOC). |
 | Exceptions | `RuntimeError`, `IOError` | DOC |
 | Missing entity info | `st.setup_entities()` | DOC |
 | 5-character CCD codes (e.g. `A1C8P`, present in our files) | stored as full strings; `shorten_ccd_codes()` / `restore_full_ccd_codes()` only if a 3-char alias is needed | DOC ("Long monomer names") |
@@ -161,7 +161,7 @@ for cra in model.all():
 | polymer type of an entity | `st.get_entity(subchain).polymer_type` ∈ `gemmi.PolymerType.{PeptideL, PeptideD, Dna, Rna, DnaRnaHybrid, SaccharideD, SaccharideL, Pna, CyclicPseudoPeptide, Other, Unknown}` | DOC + SRC `python/meta.cpp` |
 | entity sequence | `entity.full_sequence` (list of names; microheterogeneity comma-joined), `entity.subchains`, `entity.entity_type`, `entity.name` | DOC "Entity", "Sequence" |
 | chain parts | `chain.get_polymer()`, `chain.get_ligands()`, `chain.get_waters()`, `chain.whole()`, `chain.subchains()`, `model.subchains()`, `model.get_subchain(name)`, `span.subchain_id()` | DOC |
-| label↔auth conversion on a span | `ResidueSpan.label_seq_id_to_auth`, `ResidueSpan.auth_seq_id_to_label` exist | SRC only (signatures not read) **[검증 필요]** |
+| label↔auth conversion on a span | `ResidueSpan.label_seq_id_to_auth`, `ResidueSpan.auth_seq_id_to_label` exist | SRC only (signatures not read) **[Unverified]** |
 | atom name | `atom.name` | DOC "Atom" |
 | element | `atom.element` (`gemmi.Element`); `.name`, `.atomic_number`, `.weight`, `.covalent_r`, `.vdw_r`, `.is_metal`, `.is_hydrogen` (property) | DOC "Elements"; SRC `python/elem.cpp` lines 106–117 |
 | hydrogen/deuterium test | `atom.is_hydrogen()` (method) — true for both H and D | DOC "Atom"; SRC `include/gemmi/elem.hpp` line 27: `el == El::H || el == El::D` |
@@ -222,7 +222,7 @@ for chain in st[0]:
 xyz = np.asarray(xyz, dtype=np.float64)        # (N, 3)
 ```
 
-2. **`gemmi.FlatStructure(st)`** [DOC "Flat Structure Representation"; SRC `python/small.cpp` lines 100–200, `include/gemmi/flat.hpp`]: numpy views `pos` (N,3 float64), `occ` and `b_iso` (float32), `charge`, `model_num`, `serials`, `altlocs`, `het_flags`, `elements` (uint8), `entity_type` (uint8), `resnums`, `icodes`, and string arrays `atom_names`, `residue_names`, `chain_ids`, `subchains`, `entity_ids` (8-byte fields; `strings_as_numbers=False` gives `S8`). `FlatAtom` has **no `label_seq` field** and names are limited to 8 bytes. It is recent API. Recommendation: use the loop; treat FlatStructure as optional. **[검증 필요]** FlatStructure behaviour by execution.
+2. **`gemmi.FlatStructure(st)`** [DOC "Flat Structure Representation"; SRC `python/small.cpp` lines 100–200, `include/gemmi/flat.hpp`]: numpy views `pos` (N,3 float64), `occ` and `b_iso` (float32), `charge`, `model_num`, `serials`, `altlocs`, `het_flags`, `elements` (uint8), `entity_type` (uint8), `resnums`, `icodes`, and string arrays `atom_names`, `residue_names`, `chain_ids`, `subchains`, `entity_ids` (8-byte fields; `strings_as_numbers=False` gives `S8`). `FlatAtom` has **no `label_seq` field** and names are limited to 8 bytes. It is recent API. Recommendation: use the loop; treat FlatStructure as optional. **[Unverified]** FlatStructure behaviour by execution.
 
 ### 3.4 `setup_entities()` and `assign_label_seq_id()` [DOC "Entity"]
 
@@ -235,7 +235,7 @@ xyz = np.asarray(xyz, dtype=np.float64)        # (N, 3)
 
 `st.assign_label_seq_id(force=False)` [signature SRC `python/align.cpp` line 101]: aligns model sequence to the entity's full sequence and sets `Residue.label_seq`; the docs state it does nothing if `label_seq` is already set or if the full sequence is unknown. Consequence: for a file with neither `label_seq_id` nor `_entity_poly_seq`, `residue.label_seq` stays `None`, and our code must fall back to a positional index within the polymer span.
 
-When the file has full entity annotation (Protenix output does, §5), entity types come from `_entity.type` through `fill_residue_entity_type` [SRC], and `setup_entities()` only fills gaps. **[검증 필요]** by execution that `setup_entities()` leaves Protenix-provided `subchain`/`entity_type` unchanged.
+When the file has full entity annotation (Protenix output does, §5), entity types come from `_entity.type` through `fill_residue_entity_type` [SRC], and `setup_entities()` only fills gaps. **[Unverified]** by execution that `setup_entities()` leaves Protenix-provided `subchain`/`entity_type` unchanged.
 
 ---
 
@@ -267,9 +267,9 @@ Asu.Same
 - `AtomAddress` fields: `chain_name`, `res_id` (`.name`, `.seqid.num`, `.seqid.icode`, `.segment`), `atom_name`, `altloc` [SRC `python/meta.cpp` 58–68].
 - Reader behaviour [SRC `read_connectivity` in `src/mmcif.cpp`]: required tags are `id`, `conn_type_id`, `ptnr{1,2}_label_comp_id`, `ptnr{1,2}_label_atom_id`. If `ptnrN_auth_asym_id` + `ptnrN_auth_seq_id` are present they are used; otherwise `ptnrN_label_asym_id` + `ptnrN_label_seq_id` are resolved against the first model (subchain name + `label_seq`) to fill the auth chain name and seqid. If neither pair exists the reader throws.
 - The reader uses `block.find(...)`, so it handles `_struct_conn` written either as a loop or as key-value pairs.
-- `model.find_cra(address)` returns a `CRA`; its `.atom` can be `None` (`CRA` members accept none, SRC). The name of the second boolean parameter of `find_cra` was not read **[검증 필요]**.
+- `model.find_cra(address)` returns a `CRA`; its `.atom` can be `None` (`CRA` members accept none, SRC). The name of the second boolean parameter of `find_cra` was not read **[Unverified]**.
 
-Do predicted-model CIFs have `_struct_conn`? For the Protenix outputs on disk: **yes, all 1425 files** (§5). For other predictors: not checked **[검증 필요]**.
+Do predicted-model CIFs have `_struct_conn`? For the Protenix outputs on disk: **yes, all 1425 files** (§5). For other predictors: not checked **[Unverified]**.
 
 ---
 
@@ -334,7 +334,7 @@ Consequences:
 4. A cyclic peptide can be written as several polymer chains (`H`: ALA-2RA; `I`: FTR-PRO-THR-0A1) plus single-residue non-polymer chains (`B` SIN, `C` A1CHA, `D` 3WX, `E` A1C8P, `F` GOA) joined by `_struct_conn`. The receptor is chain `A`. Peptide membership therefore needs a graph walk over `st.connections`, or an explicit chain list from the caller.
 5. Single-link files use key-value `_struct_conn`; any raw access must use `block.find(...)` / `find_mmcif_category`, never `find_loop`.
 
-**[검증 필요]** which Protenix version produced these PRETZEL outputs, and that the user's own Protenix-v2 runs give the same layout (the 2.0.0 writer code is consistent with it).
+**[Unverified]** which Protenix version produced these PRETZEL outputs, and that the user's own Protenix-v2 runs give the same layout (the 2.0.0 writer code is consistent with it).
 
 ---
 
@@ -382,14 +382,14 @@ Documented behaviour: handles crystallographic symmetry and strict NCS; atoms fr
 ### 6.3 Structures that do have a cell (experimental references)
 
 - With a crystal cell, `NeighborSearch` returns symmetry images (DOC), with `mark.image_idx` = index of the symmetry operation, 0 for identity.
-- SRC caveat: for crystals the identity-operation mark is stored at the position wrapped into the unit cell and distances are evaluated under periodic boundary conditions. So a pure lattice-translation neighbour carries `image_idx == 0`. Filtering on `image_idx == 0` therefore does not by itself exclude translated copies. The docs describe `image_idx` as 0 when both atoms are in the same unit. **[검증 필요]** by execution on a P1 or tightly packed crystal whether `image_idx == 0` contacts can include lattice translations.
+- SRC caveat: for crystals the identity-operation mark is stored at the position wrapped into the unit cell and distances are evaluated under periodic boundary conditions. So a pure lattice-translation neighbour carries `image_idx == 0`. Filtering on `image_idx == 0` therefore does not by itself exclude translated copies. The docs describe `image_idx` as 0 when both atoms are in the same unit. **[Unverified]** by execution on a P1 or tightly packed crystal whether `image_idx == 0` contacts can include lattice translations.
 - Safe pattern, from the source logic: build the search with a non-crystal cell so `use_pbc` is False and no images exist:
 
 ```python
 ns = gemmi.NeighborSearch(st[0], gemmi.UnitCell(), 8.0).populate(include_h=False)   # not executed
 ```
 
-  A default-constructed `UnitCell` has `a == 1.0`, so `is_crystal()` is False and it has no NCS images. **[검증 필요]** by execution.
+  A default-constructed `UnitCell` has `a == 1.0`, so `is_crystal()` is False and it has no NCS images. **[Unverified]** by execution.
 - Simplest guarantee: do not use gemmi for distances at all; use §9.
 
 ---
@@ -540,7 +540,7 @@ Points to respect:
 - `_chem_comp_atom` is "usually a table, but not always" (gemmi docs, Column section): single-atom components are key-value pairs. `block.find` handles both.
 - Deploy path: ship only the compact JSON (all components, or the subset seen in training plus the 20 standard residues with a documented fallback for unknown components). The 121 MB source stays in `data/raw` untouched.
 
-**[검증 필요]** memory and time to load the full `components.cif.gz` DOM with `cif.read`; size of the resulting compact JSON; number of components lacking `pdbx_leaving_atom_flag`.
+**[Unverified]** memory and time to load the full `components.cif.gz` DOM with `cif.read`; size of the resulting compact JSON; number of components lacking `pdbx_leaving_atom_flag`.
 
 ---
 
@@ -671,7 +671,7 @@ Compiled transitive dependencies of the deploy set, latest versions:
 | rpds-py | 2026.9.1 | yes | yes | via jsonschema/referencing; requires >=3.11 |
 | markupsafe | 3.0.4 | yes | yes | via jinja2 |
 
-Pure-Python transitive packages with a `requires_python` floor above 3.10: httpx2 2.18.1 (>=3.11), httpcore2 2.18.1 (>=3.11), uvicorn 0.55.0 (>=3.11), starlette 1.10.0 (>=3.11), sse-starlette 3.7.1 (>=3.11), python-multipart 0.0.34 (>=3.11), annotated-doc 0.0.7 (>=3.11), pycparser 3.12 (>=3.11). `truststore` (required by httpx2/httpcore2) was not looked up **[검증 필요]**.
+Pure-Python transitive packages with a `requires_python` floor above 3.10: httpx2 2.18.1 (>=3.11), httpcore2 2.18.1 (>=3.11), uvicorn 0.55.0 (>=3.11), starlette 1.10.0 (>=3.11), sse-starlette 3.7.1 (>=3.11), python-multipart 0.0.34 (>=3.11), annotated-doc 0.0.7 (>=3.11), pycparser 3.12 (>=3.11). `truststore` (required by httpx2/httpcore2) was not looked up **[Unverified]**.
 
 ---
 
@@ -700,8 +700,8 @@ Options for the user's request to include 3.15 (decision for the orchestrator):
 2. Declare `>=3.12,<3.15` now and widen when gemmi ships cp315.
 3. Make gemmi optional on 3.15 (`gemmi>=0.7.5; python_version < "3.15"`) and add a small pure-Python reader for the fixed Protenix layout (§5: `_atom_site`, `_struct_conn`, `_entity*`). This removes the only blocker but adds a second parser to test.
 
-**[검증 필요]** how uv (and Claude Desktop's bundled uv runtime for `.mcpb`) chooses the interpreter when `requires-python` admits 3.15, and whether it would attempt the sdist build. Not checked in this run.
-**[검증 필요]** local tooling: the WSL2 development account has uv 0.6.17 in a local miniconda installation (only on PATH in an interactive shell), system Python 3.10.12; whether uv 0.6.17 can fetch a managed 3.14/3.15 was not checked.
+**[Unverified]** how uv (and Claude Desktop's bundled uv runtime for `.mcpb`) chooses the interpreter when `requires-python` admits 3.15, and whether it would attempt the sdist build. Not checked in this run.
+**[Unverified]** local tooling: the WSL2 development account has uv 0.6.17 in a local miniconda installation (only on PATH in an interactive shell), system Python 3.10.12; whether uv 0.6.17 can fetch a managed 3.14/3.15 was not checked.
 
 ---
 
@@ -727,7 +727,7 @@ Context7 `/project-gemmi/gemmi` returns the rst text correctly, but its generate
 
 ---
 
-## 14. All [검증 필요] items
+## 14. All [Unverified] items
 
 1. No gemmi snippet was executed (gemmi is not installed on this machine and nothing was installed). All gemmi statements are documentation- or source-level. First action in implementation: run §2–§4 on one Protenix `sample_0.cif` and assert chain names, `subchain`, `label_seq`, `entity_type`, `len(st.connections)`.
 2. Whether gemmi 0.7.5 builds on CPython 3.15.

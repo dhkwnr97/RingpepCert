@@ -26,14 +26,14 @@ from ringpepcert.runs import StateStore, canonical_digest, new_run_id, read_json
 RECORD = {
     "schema": "ringpepcert.case_record.v1",
     "manifest": {"case_id": "demo", "engine": "synthetic-fixture", "poses": ["a.cif", "b.cif"]},
-    "base_dir": "/data/입력 폴더/demo case",
+    "base_dir": "/data/café input/demo case",
     "roles": {"peptide_chains": ["B"], "receptor_chains": ["A"]},
     "input_sha256": {"a.cif": "0" * 64, "b.cif": "1" * 64},
 }
 
 
 def _store(tmp_path: Path) -> StateStore:
-    return StateStore(tmp_path / "상태 폴더 state")  # space and Korean in the path
+    return StateStore(tmp_path / "café state state")  # space and accented letters in the path
 
 
 def _run_folder(tmp_path: Path, name: str, *, with_result: bool = True) -> Path:
@@ -72,7 +72,7 @@ def test_save_case_is_deterministic_and_round_trips(tmp_path: Path) -> None:
 
     assert StateStore(store.root).load_case(handle) == RECORD
     raw = (store.root / "cases" / f"{handle}.json").read_bytes()
-    assert "입력 폴더".encode() in raw  # stored as UTF-8 text, not as ASCII escapes
+    assert "café input".encode() in raw  # stored as UTF-8 text, not as ASCII escapes
     assert b"\r" not in raw
 
 
@@ -323,11 +323,11 @@ def test_new_run_id_is_accepted_by_the_store(tmp_path: Path) -> None:
 
 
 def test_write_json_atomic_leaves_no_temp_file(tmp_path: Path) -> None:
-    target = tmp_path / "새 폴더" / "sub dir" / "data.json"
-    write_json_atomic(target, {"b": 1, "a": "가"})
+    target = tmp_path / "café output" / "sub dir" / "data.json"
+    write_json_atomic(target, {"b": 1, "a": "é"})
     assert [p.name for p in target.parent.iterdir()] == ["data.json"]
-    assert target.read_bytes() == '{\n  "a": "가",\n  "b": 1\n}\n'.encode()
-    assert read_json(target) == {"a": "가", "b": 1}
+    assert target.read_bytes() == '{\n  "a": "é",\n  "b": 1\n}\n'.encode()
+    assert read_json(target) == {"a": "é", "b": 1}
 
     write_json_atomic(target, [1, 2])  # replaces an existing file
     assert read_json(target) == [1, 2]

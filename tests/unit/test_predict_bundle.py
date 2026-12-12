@@ -114,7 +114,9 @@ def _ref(bundle_id: str, *, compatible: bool, kind: str = "baseline_b2_dev") -> 
 
 
 def test_load_bundle_gives_the_same_sha256_for_lf_and_crlf(tmp_path: Path) -> None:
-    lf = _write(tmp_path / "모델 번들 lf", _payload())  # a folder with a space and Korean
+    lf = _write(
+        tmp_path / "café models lf", _payload()
+    )  # a folder with a space and accented letters
     crlf = _write(tmp_path / "crlf", _payload(), newline="\r\n")
     assert b"\r\n" not in lf.read_bytes()
     assert b"\r\n" in crlf.read_bytes()
@@ -256,7 +258,7 @@ def test_sha256sums_saved_by_a_windows_editor_still_vouches(
     first digest (65 characters, never equal to a digest) and the first listed bundle was
     refused although nothing was wrong with it. Comment and blank lines are skipped.
     """
-    folder = tmp_path / "번들 folder"
+    folder = tmp_path / "café folder"
     path = _write(folder, _payload())
     body = f"{_sums_line(path)}\n# released 2026-12-08\n{'0' * 64}  other.bundle.json\n"
     sums = folder / SUMS_NAME
@@ -283,13 +285,13 @@ def test_sha256sums_in_another_encoding_is_bundle_invalid(tmp_path: Path, encodi
     """Not UTF-8 -> ``bundle_invalid`` that names ``SHA256SUMS`` (it was UnicodeDecodeError).
 
     UTF-16 text either is no valid UTF-8 (BOM 0xFF 0xFE) or decodes to characters
-    separated by NUL, which is no ``<sha256>  <name>`` line; the cp949 text holds a Korean
+    separated by NUL, which is no ``<sha256>  <name>`` line; the cp949 text holds a non-ASCII
     comment whose bytes are not valid UTF-8. All three end in the same coded error.
     """
     folder = tmp_path / "bundles"
     path = _write(folder, _payload())
     sums = folder / SUMS_NAME
-    sums.write_bytes(f"# 릴리스 목록\n{_sums_line(path)}".encode(encoding))
+    sums.write_bytes(f"# Release list Ω\n{_sums_line(path)}".encode(encoding))
     error = _fails(path, "bundle_invalid", at=sums)
     assert SUMS_NAME in error.item.message
     assert "UTF-8" in error.item.hint
@@ -823,7 +825,8 @@ def test_list_bundles_survives_undecodable_sums_and_deep_json(tmp_path: Path) ->
     assert len(settings.bundle_dirs) == 3  # the packaged folder comes first
 
     assert [b.bundle_id for b, _digest, _path in list_bundles(settings)] == [
-        "b2-dev-protenix-v2-v1",  # the two built-in bundles, by file name
+        "b2-dev-protenix-v2-v1",  # Built-in bundles appear in filename order.
+        "rp-ring-dev-protenix-v2-s20261205",
         "synthetic-fixture-v1",
         "unit-neighbour",
     ]

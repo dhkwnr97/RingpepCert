@@ -4,7 +4,7 @@ The folder ``examples/synthetic/protenix_layout_demo`` follows the Protenix file
 the tool reads its engine as ``protenix-v2`` and finds no condition in the files. With the
 built-in bundles only, the path through the MCP server is: ``validate_case`` returns the
 ``declare_condition`` question; the answer ``holo_receptor_template_given`` (given by the
-test in place of a user) selects the B2 bundle; ``analyze_case`` scores every candidate
+test in place of a user) allows explicit selection of B2; ``analyze_case`` scores every candidate
 pair; ``get_report`` carries the bundle kind, the label basis and the notice.
 
 Expected values, derived by hand. The B2 bundle has one member: raw score
@@ -71,7 +71,9 @@ async def test_protenix_folder_condition_question_then_b2_scores(protenix_copy: 
             await call(client, "validate_case", path=str(protenix_copy), condition=HOLO)
         )
         run = RunStatus.model_validate(
-            await call(client, "analyze_case", case_handle=declared.case_handle)
+            await call(
+                client, "analyze_case", case_handle=declared.case_handle, bundle_id=B2_BUNDLE
+            )
         )
         report = ReportSummary.model_validate(
             await call(client, "get_report", run_id=run.run_id, top_n=25)
@@ -83,10 +85,10 @@ async def test_protenix_folder_condition_question_then_b2_scores(protenix_copy: 
     assert (question.id, question.options) == ("declare_condition", [HOLO, "unknown"])
     assert "as a template" in question.text and "condition" in question.how_to_answer
 
-    # 2. The answer selects the B2 bundle.
+    # RING is the default. The explicit selection above tests the legacy B2 bundle.
     assert (declared.status, declared.default_bundle, declared.condition) == (
         "supported",
-        B2_BUNDLE,
+        "rp-ring-dev-protenix-v2-s20261205",
         HOLO,
     )
     assert any("declared by the caller" in w for w in declared.warnings)
@@ -110,6 +112,13 @@ async def test_protenix_folder_condition_question_then_b2_scores(protenix_copy: 
     )
     assert header.bundle_sha256 == digest
     assert header.bundle_notice == bundle.notice
+    assert header.schema_version == "ringpepcert.result.v2"
+    assert header.bundle_engines == bundle.engines
+    assert header.bundle_conditions == bundle.conditions
+    assert header.bundle_training == bundle.training
+    old = header.model_dump(exclude={"bundle_engines", "bundle_conditions", "bundle_training"})
+    old["schema_version"] = "ringpepcert.result.v1"
+    assert type(header).model_validate(old).bundle_training == {}
     assert header.condition == HOLO and header.c_star_A == 4.5
     for phrase in ("NOT evaluated on TEST", "PROVISIONAL", "DEV", "0.7048", "0.7605"):
         assert phrase in header.bundle_notice, phrase

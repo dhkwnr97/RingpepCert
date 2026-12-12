@@ -3,7 +3,6 @@
 #
 # Action versions are the ones recorded in docs/research-notes/2026-12-07_packaging_toolchain.md
 # (section 0). astral-sh/setup-uv has no floating "v10" tag, so the full tag is used.
-# This workflow has not run yet: the repository does not exist on GitHub (ROADMAP HC-05).
 name: ci
 
 on:

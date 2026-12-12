@@ -63,15 +63,10 @@ and without carriage returns, JSON and TOML files parse, no file name ends in ``
 refuses to install such a plugin), and the skill front matter uses only the fields that
 every host accepts and names the licence of ``pyproject.toml``.
 
-The bundle-state sentence. The descriptions a user reads before the first run (extension
-manifests, plugin, skill) promise contact probabilities; what a build can give for a real
-prediction depends on the built-in model bundles. The build therefore appends one sentence
-chosen by the set of built-in bundle kinds (``bundle_state_texts``), and puts a Korean note
-of the same content into the three README files. Only synthetic examples: real
-predictions get no probabilities. A ``baseline_b2_dev`` bundle besides: probabilities for
-real predictions only for its engine and condition, calibrated on DEV, not evaluated on
-TEST, provisional labels. Any other set of kinds stops the build until a sentence for it
-is written here, so that a new kind of bundle cannot ship under an old description.
+The build selects a description for the extension manifests, plugin, skill and
+README files based on the installed bundle kinds. RING is the default for eligible
+inputs. The legacy B2 baseline and the synthetic example remain available. An
+unrecognized combination stops the build to prevent misleading descriptions.
 
 Version strings. ``pyproject.toml`` holds a PEP 440 version. The MCPB manifest
 specification defines ``version`` as a semantic version (``mcpb validate`` 2.1.2 does not
@@ -132,10 +127,7 @@ SYNTHETIC_ONLY_SENTENCE = (
     "This version ships a synthetic example bundle only, so real predictions get "
     "pose-support counts and distances and no probabilities."
 )
-SYNTHETIC_ONLY_NOTE_KO = (
-    "이 버전에는 합성 예제 번들만 들어 있다. 실제 예측을 넣으면 확률은 나오지 않고 "
-    "포즈 지지수와 거리만 나온다. 합성 예제의 확률은 손으로 적은 예시 숫자다."
-)
+SYNTHETIC_ONLY_NOTE = "The synthetic example uses hand-written probabilities. Real predictions receive distances and support counts only."
 B2_BASELINE_SENTENCE = (
     "Probabilities for real predictions come only from a B2 baseline bundle for Protenix-v2 "
     "predictions made with the experimental receptor structure given as a template "
@@ -143,18 +135,21 @@ B2_BASELINE_SENTENCE = (
     "asks for that condition; other real predictions get pose-support counts and distances "
     "and no probabilities."
 )
-B2_BASELINE_NOTE_KO = (
-    "이 버전에는 모델 번들이 두 종류 들어 있다. 합성 예제 번들(`synthetic_fixture`)은 동작 확인용이며 "
-    "그 확률은 손으로 적은 예시 숫자다. B2 기준선 번들(`baseline_b2_dev`)은 실험으로 얻은 수용체 "
-    "구조를 주형(template)으로 주고 만든 Protenix-v2 예측에만 쓰인다. 그 확률은 다섯 포즈 가운데 "
-    "4.5 Å 안에 든 포즈 수를 프로젝트 벤치마크의 DEV 자료로만 보정한 값이며, TEST로 평가하지 않았고 "
-    "라벨 근거는 잠정(`provisional`)이다. Protenix 출력 폴더를 넣으면 도구가 이 조건을 묻는다. "
-    "그 밖의 실제 예측에는 확률 없이 포즈 지지수와 거리만 나온다."
+B2_BASELINE_NOTE = "The synthetic example uses illustrative probabilities. B2 is a provisional DEV baseline for Protenix-v2 with a bound receptor template. It was not evaluated on TEST."
+RING_SENTENCE = (
+    "RING estimates provisional contact probabilities for Protenix-v2 predictions with a bound receptor template and five summaries. "
+    "The B2 baseline was calibrated on DEV and was not evaluated on TEST. Unsupported predictions receive no probabilities."
 )
-# The descriptions for each set of built-in bundle kinds: (English sentence, Korean note).
+RING_NOTE = (
+    "Use the synthetic example (synthetic_fixture) to check installation. "
+    "RING is the default for eligible Protenix-v2 inputs. The bundled B2 baseline uses DEV calibration only. "
+    "See the model card for TEST results and the limits of provisional labels."
+)
+# The descriptions for each set of built-in bundle kinds: (English sentence, English note).
 BUNDLE_STATE_TEXTS: dict[frozenset[str], tuple[str, str]] = {
-    frozenset({SYNTHETIC_KIND}): (SYNTHETIC_ONLY_SENTENCE, SYNTHETIC_ONLY_NOTE_KO),
-    frozenset({SYNTHETIC_KIND, B2_KIND}): (B2_BASELINE_SENTENCE, B2_BASELINE_NOTE_KO),
+    frozenset({SYNTHETIC_KIND, B2_KIND, "provisional_dev"}): (RING_SENTENCE, RING_NOTE),
+    frozenset({SYNTHETIC_KIND}): (SYNTHETIC_ONLY_SENTENCE, SYNTHETIC_ONLY_NOTE),
+    frozenset({SYNTHETIC_KIND, B2_KIND}): (B2_BASELINE_SENTENCE, B2_BASELINE_NOTE),
 }
 
 # A zip entry stores a local date and time in steps of two seconds, 1980-01-01 00:00:00 at
@@ -356,7 +351,7 @@ def load_json_template(path: Path) -> dict:
 
 
 def bundle_state_texts(kinds: Iterable[str]) -> tuple[str, str]:
-    """The English sentence and the Korean note that describe this set of built-in bundle kinds.
+    """The English sentence and the English note that describe this set of built-in bundle kinds.
 
     Raises ``BuildError`` for a set that has no texts in ``BUNDLE_STATE_TEXTS``: a build
     whose descriptions do not say what its bundles can give must not be made.
@@ -375,7 +370,7 @@ def bundle_state_texts(kinds: Iterable[str]) -> tuple[str, str]:
 def fill_tokens(text: str, project: Project, source: Path) -> str:
     """Fill ``{{VERSION}}``, ``{{SEMVER}}`` and ``{{BUNDLE_NOTE}}`` of a README template.
 
-    ``{{BUNDLE_NOTE}}`` stands on a line of its own. It becomes the Korean note of
+    ``{{BUNDLE_NOTE}}`` stands on a line of its own. It becomes the English note of
     ``bundle_state_texts`` for the built-in bundle kinds.
     """
     filled = text.replace("{{VERSION}}", project.version).replace("{{SEMVER}}", project.semver)

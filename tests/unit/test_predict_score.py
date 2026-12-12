@@ -30,6 +30,33 @@ from ringpepcert.predict.score import calibrate, raw_scores
 from ringpepcert.types import FEATURE_COLUMNS, PairTable
 
 
+def test_v2_imputation_and_finite_values():
+    member = BundleMember(
+        scorer=LogisticScorer(intercept=0, coef=[1, 1], mean=[0, 0], scale=[1, 1]),
+        calibrator=IsotonicCalibrator(x=[0, 10], y=[0, 1]),
+    )
+    payload = _bundle(["k_label_frac", "k8_frac"], [member]).model_dump()
+    scorer = payload["members"][0]["scorer"]
+    assert "fill" not in scorer
+    scorer["fill"] = [None, 2]
+    with pytest.raises(ValueError, match="v1"):
+        Bundle.model_validate(payload)
+    payload.update(
+        schema_version="ringpepcert.bundle.v2",
+        feature_schema="ringpepcert.pairs.v2",
+        features=["k_label_frac", "ring_seq_dist"],
+    )
+    bundle = Bundle.model_validate(payload)
+    table = _table(k_label_frac=[1, 1, 1, np.nan], ring_seq_dist=[np.nan, 3, np.inf, 1])
+    p, _ = score_pairs(table, bundle)
+    np.testing.assert_allclose(p, [0.3, 0.4, np.nan, np.nan])
+    assert np.isnan(table.features["ring_seq_dist"][0])
+    for invalid in ([1, 2], [None], [None, None], None, [None, np.inf]):
+        scorer["fill"] = invalid
+        with pytest.raises(ValueError):
+            Bundle.model_validate(payload)
+
+
 def _table(**columns: list[float]) -> PairTable:
     """A pair table whose listed feature columns are given; the others are NaN."""
     n = len(next(iter(columns.values())))

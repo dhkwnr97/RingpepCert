@@ -190,12 +190,23 @@ def _feature_rows(result: CaseResult, table: PairTable) -> Iterable[list[str]]:
         yield cells
 
 
+def _safe_cell(value: str) -> str:
+    """Keep CR inside a quoted multiline cell and neutralize formula prefixes."""
+    value = value.replace("\r\n", "\n").replace("\r", "\n")
+    trimmed = value.lstrip()
+    if value.startswith(("\t", "\n")) or trimmed.startswith(
+        ("=", "+", "-", "@", "＝", "＋", "－", "＠")
+    ):
+        return "'" + value
+    return value
+
+
 def _write_csv(path: Path, header: Sequence[str], rows: Iterable[Sequence[str]]) -> None:
     # newline="\n" switches off newline translation, so the csv line terminator is written as is.
     with path.open("w", encoding="utf-8", newline="\n") as fh:
         writer = csv.writer(fh, lineterminator="\n")
         writer.writerow(header)
-        writer.writerows(rows)
+        writer.writerows([_safe_cell(value) for value in row] for row in rows)
 
 
 def write_tables(result: CaseResult, table: PairTable, run_dir: Path) -> dict[str, str]:

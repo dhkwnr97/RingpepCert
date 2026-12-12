@@ -53,12 +53,7 @@ _HANDLE_RE = re.compile(r"^case_[0-9a-f]{16}$")
 # server module is not imported here: only the ``mcp`` command loads the MCP SDK).
 # tests/e2e/test_cli.py ties it to the built-in bundles: it has to change when the built-in
 # bundle kinds change.
-BUILT_IN_BUNDLES_NOTE = (
-    "Built-in model bundles: a synthetic example (a worked example, not evidence) and a B2 "
-    "baseline for Protenix-v2 predictions made with the experimental receptor structure as "
-    "template (calibrated on DEV data only, not evaluated on TEST, provisional labels). Other "
-    "inputs get pose-support counts and distances, no probabilities."
-)
+BUILT_IN_BUNDLES_NOTE = "RING estimates contact probabilities for Protenix-v2 predictions made with a bound receptor template and five summaries. The labels are provisional. The legacy B2 baseline was calibrated on DEV and was not evaluated on TEST. The synthetic example uses illustrative values. Other inputs receive pose support and distances when available."
 
 app = typer.Typer(
     add_completion=False,
@@ -75,7 +70,6 @@ app = typer.Typer(
 
 
 class Lang(enum.StrEnum):
-    ko = "ko"
     en = "en"
 
 
@@ -293,7 +287,7 @@ _CONDITION_HELP = (
     "template); answers a declare_condition question. Used only when case.json declares no "
     "condition. 'unknown' gives an evidence-only run. The tool never assumes a condition."
 )
-_LANG_HELP = "Language of the report text (ko or en)."
+_LANG_HELP = "Language of the report text (en)."
 
 PeptideChains = Annotated[list[str] | None, typer.Option("--peptide-chain", help=_PEPTIDE_HELP)]
 ReceptorChains = Annotated[list[str] | None, typer.Option("--receptor-chain", help=_RECEPTOR_HELP)]

@@ -44,7 +44,7 @@ def _load(tmp_path: Path, *, restrict_paths: bool = False, **kwargs: object) -> 
 
 
 def _fake_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-    home = tmp_path / "home 홈"
+    home = tmp_path / "home café"
     for name in ("Downloads", "Desktop"):  # no Documents folder
         (home / name).mkdir(parents=True)
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
@@ -59,12 +59,12 @@ def test_unrestricted_settings_have_no_allowed_roots(tmp_path: Path) -> None:
     )
     assert settings.allowed_roots is None  # the CLI is not restricted, whatever is listed
     assert settings.state_dir == tmp_path / "state"
-    assert settings.lang == "ko"
+    assert settings.lang == "en"
     assert settings.output_root is None
 
 
 def test_allow_dirs_and_environment_are_merged(tmp_path: Path) -> None:
-    a, b, c = tmp_path / "a", tmp_path / "b 폴더", tmp_path / "c"
+    a, b, c = tmp_path / "a", tmp_path / "b café", tmp_path / "c"
     env = {ENV_ALLOWED_DIRS: os.pathsep.join([str(b), f'"{c}"', str(a)])}
     settings = _load(tmp_path, restrict_paths=True, allow_dirs=[str(a)], env=env)
     # Arguments first, then the environment; duplicates once; quotes around an entry dropped.
@@ -104,15 +104,15 @@ def test_nothing_usable_falls_back_to_the_default_roots(
     assert _load(tmp_path, restrict_paths=True).allowed_roots == expected
 
 
-def test_language_falls_back_to_korean(tmp_path: Path) -> None:
-    assert _load(tmp_path).lang == "ko"
+def test_language_falls_back_to_english(tmp_path: Path) -> None:
+    assert _load(tmp_path).lang == "en"
     assert _load(tmp_path, lang="en").lang == "en"
     assert _load(tmp_path, lang="EN").lang == "en"
-    assert _load(tmp_path, lang="fr").lang == "ko"
-    assert _load(tmp_path, lang="${user_config.language}").lang == "ko"
+    assert _load(tmp_path, lang="fr").lang == "en"
+    assert _load(tmp_path, lang="${user_config.language}").lang == "en"
     assert _load(tmp_path, env={ENV_LANG: "en"}).lang == "en"
-    assert _load(tmp_path, env={ENV_LANG: "xx"}).lang == "ko"
-    assert _load(tmp_path, lang="ko", env={ENV_LANG: "en"}).lang == "ko"  # the argument wins
+    assert _load(tmp_path, env={ENV_LANG: "xx"}).lang == "en"
+    assert _load(tmp_path, lang="en", env={ENV_LANG: "en"}).lang == "en"  # the argument wins
 
 
 def test_output_dir_argument_and_environment(tmp_path: Path) -> None:
@@ -135,7 +135,7 @@ def test_env_mapping_replaces_the_process_environment(
     monkeypatch.setenv(ENV_ALLOWED_DIRS, str(tmp_path / "ambient allowed"))
     isolated = _load(tmp_path, restrict_paths=True, allow_dirs=[str(tmp_path)])
     assert isolated.output_root is None
-    assert isolated.lang == "ko"
+    assert isolated.lang == "en"
     assert isolated.allowed_roots == (tmp_path.resolve(),)
 
     ambient = load_settings(restrict_paths=True, state_dir=str(tmp_path / "state"))
@@ -227,7 +227,7 @@ def test_regression_default_roots_include_shell_known_folders(
     home = tmp_path / "home"
     downloads = home / "Downloads"
     documents = home / "OneDrive" / "Documents"
-    desktop = home / "OneDrive" / "바탕 화면"  # localised name, with a space
+    desktop = home / "OneDrive" / "café desktop"  # localised name, with a space
     for folder in (downloads, documents, desktop):
         folder.mkdir(parents=True)
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
@@ -254,7 +254,7 @@ def test_shell_known_folders_windows_branch_with_a_fake_shell(
     the pointer is released for every call, also when the call failed or raised; one
     folder that fails does not hide the other two.
     """
-    downloads, desktop = tmp_path / "Downloads", tmp_path / "OneDrive" / "바탕 화면"
+    downloads, desktop = tmp_path / "Downloads", tmp_path / "OneDrive" / "café desktop"
     shell = _FakeShell(
         {
             FOLDERID_DOWNLOADS: downloads,

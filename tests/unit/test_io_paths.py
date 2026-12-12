@@ -105,8 +105,8 @@ def test_resolve_allowed_without_restriction(tmp_path: Path) -> None:
 
 
 def test_resolve_allowed_korean_and_space_in_folder_name(tmp_path: Path) -> None:
-    allowed = tmp_path / "분석 폴더 A"
-    target = allowed / "입력 자료 1"
+    allowed = tmp_path / "café analysis A"
+    target = allowed / "café files 1"
     target.mkdir(parents=True)
     settings = _restricted(tmp_path, allowed)
     assert resolve_allowed(f'  "{target}"  ', settings) == target.resolve()

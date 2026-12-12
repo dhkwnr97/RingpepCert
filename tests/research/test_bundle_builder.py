@@ -146,7 +146,7 @@ def test_b2_bundle_scores_k_levels_through_the_inference_path(tmp_path: Path) ->
     assert bundle.features == ["k_label_frac"] and len(bundle.members) == 1
     assert bundle.training["n_pairs"] == 31 and bundle.training["n_positive_pairs"] == 13
 
-    out = tmp_path / "번들 폴더" / "with space"
+    out = tmp_path / "café bundles" / "with space"
     path = write_bundle(bundle, out)
     assert path.name == "b2-test-synthetic.bundle.json"
     loaded, digest = load_bundle(path)

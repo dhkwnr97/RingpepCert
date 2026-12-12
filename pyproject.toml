@@ -4,8 +4,8 @@ build-backend = "uv_build"
 
 [project]
 name = "ringpepcert"
-version = "0.2.0.dev0"
-description = "Per-contact probabilities that a cyclic peptide-receptor contact predicted by Protenix-v2 is also seen in the experimental structure. Built-in model bundles: a synthetic example (a worked example, not evidence) and a B2 baseline for Protenix-v2 predictions made with the experimental receptor structure as template (calibrated on DEV data only, not evaluated on TEST, provisional labels). Other inputs get pose-support counts and distances, no probabilities."
+version = "1.0.0"
+description = "RING estimates contact probabilities for Protenix-v2 predictions made with a bound receptor template and five summaries. The labels are provisional. The legacy B2 baseline was calibrated on DEV and was not evaluated on TEST. The synthetic example uses illustrative values. Other inputs receive pose support and distances when available."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -79,6 +79,7 @@ known-first-party = ["ringpepcert"]
 "src/ringpepcert/research/**" = ["TID251"]
 "scripts/research/**" = ["TID251"]
 "tests/research/**" = ["TID251"]
+"tests/localdata/**" = ["TID251"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -94,4 +95,5 @@ markers = [
     "regression: one test per known defect or numeric trap",
     "e2e: runs the README commands through the CLI and the MCP server",
     "research: needs the research extra (scikit-learn, pandas)",
+    "localdata: runs only when the local research inputs are available",
 ]

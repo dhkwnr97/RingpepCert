@@ -209,14 +209,14 @@ def test_folder_name_with_space_and_korean_in_a_real_process(
     example_dir: Path, tmp_path: Path, settings: Settings
 ) -> None:
     """``python -m ringpepcert`` in its own process, started from an unrelated folder."""
-    case_dir = tmp_path / "입력 폴더 demo" / "cyc8 데모"
+    case_dir = tmp_path / "café input demo" / "cyc8 example"
     shutil.copytree(example_dir, case_dir, ignore=shutil.ignore_patterns(DEFAULT_OUTPUT_DIRNAME))
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     dropped = (ENV_PREFIX, "PYTHONUTF8", "PYTHONIOENCODING")  # the tool must set UTF-8 itself
     env = {k: v for k, v in os.environ.items() if not k.startswith(dropped)}
     command = [sys.executable, "-m", "ringpepcert"]
-    command += ["--state-dir", str(tmp_path / "상태 폴더"), "--lang", "en"]
+    command += ["--state-dir", str(tmp_path / "café state"), "--lang", "en"]
     command += ["analyze", str(case_dir)]
     done = subprocess.run(command, capture_output=True, cwd=elsewhere, env=env, timeout=300)
     stdout = done.stdout.decode("utf-8")
@@ -229,14 +229,14 @@ def test_folder_name_with_space_and_korean_in_a_real_process(
     # 949 on a Korean Windows and turned the UTF-8 bytes of the folder name into a path
     # that does not exist). The parsed document still holds the real path.
     assert done.stdout.isascii()
-    assert "\\uc785\\ub825" in stdout  # "입력" written as JSON escapes
+    assert "caf\\u00e9" in stdout  # "café" written as JSON escapes
     assert status.run_dir is not None
-    assert "입력 폴더 demo" in status.run_dir
+    assert "café input demo" in status.run_dir
     assert Path(status.run_dir).parent == case_dir.resolve() / DEFAULT_OUTPUT_DIRNAME
     assert status.run_dir in stderr  # a person reads the path on stderr, as typed
     assert status.report_path is not None and Path(status.report_path).is_file()
     notice = next(b.notice for b, _, _ in list_bundles(settings) if b.bundle_id == SYNTHETIC_BUNDLE)
-    assert notice in stderr  # the notice has Korean text, so stderr is UTF-8 as well
+    assert notice in stderr  # the notice is plain English, so stderr is UTF-8 as well
     assert list(elsewhere.iterdir()) == []  # nothing is written to the working directory
 
 
@@ -312,13 +312,14 @@ def test_regression_bundles_lists_refused_files(tmp_path: Path, state_dir: Path)
     document = one_json(done)
     assert {row["bundle_id"] for row in document["bundles"]} == {
         B2_BUNDLE,
+        "rp-ring-dev-protenix-v2-s20261205",
         SYNTHETIC_BUNDLE,
         "extra-one",
     }
     assert [row["file"] for row in document["rejected"]] == [str(broken)]
     assert document["rejected"][0]["code"] == "bundle_invalid"
     assert document["rejected"][0]["message"] and document["rejected"][0]["hint"]
-    assert "3 model bundle(s) installed" in done.stderr
+    assert "4 model bundle(s) installed" in done.stderr
     assert "1 model bundle file(s) refused" in done.stderr and broken.name in done.stderr
 
 
@@ -365,7 +366,7 @@ def test_condition_question_and_answer_on_the_command_line(
     assert "as a template" in asked.stderr  # the option is explained in plain words
     assert not list(protenix_copy.rglob(DEFAULT_OUTPUT_DIRNAME))
 
-    scored = run_cli(state_dir, *base, "--condition", HOLO)
+    scored = run_cli(state_dir, *base, "--condition", HOLO, "--bundle", B2_BUNDLE)
     assert scored.exit_code == 0, scored.stderr
     status = RunStatus.model_validate(one_json(scored))
     assert (status.status, status.bundle_id) == ("completed", B2_BUNDLE)
@@ -414,7 +415,11 @@ def test_help_states_what_the_built_in_bundles_give(settings: Settings, repo_roo
     change when the built-in bundle kinds change.
     """
     kinds = {bundle.bundle_kind for bundle, _digest, _path in list_bundles(settings)}
-    assert kinds == {"synthetic_fixture", "baseline_b2_dev"}  # the state the sentence describes
+    assert kinds == {
+        "synthetic_fixture",
+        "baseline_b2_dev",
+        "provisional_dev",
+    }  # the state the sentence describes
     done = CliRunner().invoke(app, ["--help"], env=CLEAN_ENV)
     assert done.exit_code == 0
     text = " ".join(done.stdout.split())

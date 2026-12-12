@@ -161,7 +161,7 @@ def test_read_pose_keeps_heavy_atoms_only_and_reads_key_value_struct_conn(tmp_pa
     )  # label-only partners
     assert "loop_\n_struct_conn" not in text  # one link -> key-value form, as Protenix writes it
     # A folder name with a space and non-ASCII characters must not matter.
-    path = tmp_path / "포즈 폴더" / "tiny_sample_0.cif"
+    path = tmp_path / "café poses" / "tiny_sample_0.cif"
     path.parent.mkdir()
     path.write_text(text, encoding="utf-8", newline="\n")
 

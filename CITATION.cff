@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata in this file."
 title: RingpepCert
-version: 0.1.0
-abstract: "RingpepCert reads the five predicted poses of a cyclic peptide-receptor complex and reports, for each peptide-residue and receptor-residue pair, the probability that the contact is also seen in the experimental structure. Version 0.1.0 ships a synthetic example model bundle only, so real predictions get pose-support counts and distances and no probabilities."
+version: 1.0.0
+abstract: "RingpepCert estimates residue-level contact probabilities from five predicted poses of a cyclic peptide and a receptor."
 type: software
 authors:
   - given-names: Gerard

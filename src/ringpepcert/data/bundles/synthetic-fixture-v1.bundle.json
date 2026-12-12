@@ -4,7 +4,7 @@
   "bundle_kind": "synthetic_fixture",
   "label_basis": "not_applicable",
   "label_basis_detail": {},
-  "notice": "SYNTHETIC EXAMPLE BUNDLE: these probabilities are illustrative numbers that were written by hand. They carry no performance evidence and must not be used for decisions. 합성 예제용 번들입니다. 확률은 손으로 적은 예시 숫자이며 성능 근거가 없으므로 판단에 쓰면 안 됩니다.",
+  "notice": "SYNTHETIC EXAMPLE BUNDLE: these probabilities are illustrative numbers that were written by hand. They carry no performance evidence and must not be used for decisions.",
   "engines": [
     "synthetic-fixture"
   ],

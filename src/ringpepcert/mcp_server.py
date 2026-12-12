@@ -45,12 +45,7 @@ SUPPORTED_TRANSPORTS = ("stdio",)
 # Said wherever a text is read before the first run (also in the CLI help and in the package
 # description). tests/e2e/test_mcp_inprocess.py ties the sentence to the built-in bundles:
 # it has to change when the built-in bundle kinds change.
-BUILT_IN_BUNDLES_NOTE = (
-    "Built-in model bundles: a synthetic example (a worked example, not evidence) and a B2 "
-    "baseline for Protenix-v2 predictions made with the experimental receptor structure as "
-    "template (calibrated on DEV data only, not evaluated on TEST, provisional labels). Other "
-    "inputs get pose-support counts and distances, no probabilities."
-)
+BUILT_IN_BUNDLES_NOTE = "RING estimates contact probabilities for Protenix-v2 predictions made with a bound receptor template and five summaries. The labels are provisional. The legacy B2 baseline was calibrated on DEV and was not evaluated on TEST. The synthetic example uses illustrative values. Other inputs receive pose support and distances when available."
 
 INSTRUCTIONS = f"""\
 RingpepCert analyses the predicted poses of one cyclic peptide-receptor complex (five \
@@ -94,7 +89,7 @@ contact.
 After get_report, always tell the user:
 - the bundle kind and the bundle notice (`header.bundle_kind`, `header.bundle_notice`). \
 A `synthetic_fixture` bundle is a worked example; its probabilities are not evidence \
-about any real complex. A `baseline_b2_dev` bundle is the B2 baseline: its probabilities \
+about any real complex. For RING, report the provisional label basis and the template condition. A `baseline_b2_dev` bundle is the B2 baseline: its probabilities \
 are calibrated on the project's DEV data only, were not evaluated on TEST and rest on \
 provisional labels (`header.label_basis`), and they hold only for the condition the user \
 declared (`header.condition`). The benchmark predictions it was calibrated on were given \
@@ -422,7 +417,7 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="DIR",
         help="Extra folder with model bundles; repeatable.",
     )
-    parser.add_argument("--lang", metavar="ko|en", help="Language of the report text.")
+    parser.add_argument("--lang", metavar="en", help="Language of the report text.")
     parser.add_argument("--transport", default="stdio", help='Only "stdio" in this version.')
     return parser
 
